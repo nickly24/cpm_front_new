@@ -82,6 +82,32 @@ describe("administrative tests boundary",()=>{
   });
   const api=await import("./tests-admin");const draft=await api.testsDraft(ownerDraft.id);await Promise.all([api.testsDraftLock(draft.id),api.testsDraftUpdate(draft.id,draft)]);
  });
+ it("loads and updates the active placement limit without sending shared content or triggering a regrade",async()=>{
+  const baseSettings=test.placements[0].settings;
+  const placed={...test,placements:[
+    {division_id:2020,settings:{...baseSettings,question_limit:40}},
+    {division_id:1001,settings:{...baseSettings,question_limit:2}},
+  ]};
+  const question={question_id:1,type:"text",text:"Город",points:2,answers:[],correct_answers:["Москва"]};
+  const content={...test,questions:[question,{...question,question_id:2}],revision:1};
+  const bodies:Array<{question_limit:number|null}>=[];
+  domain.mockImplementation(async(path:string,opts?:RequestInit)=>{
+    if(!opts)return path.endsWith("/content")?content:placed;
+    expect(path).toBe(`/tests/${test.id}/settings`);
+    const settings=JSON.parse(opts.body as string);
+    bodies.push(settings);
+    return {...placed,revision:1+bodies.length,placements:[{division_id:1001,settings}]};
+  });
+  const api=await import("./tests-admin");
+  const detail=await api.testsDetail(test.id);
+  expect(detail.questionLimit).toBe(2);
+  expect(api.testsListItem(placed).questionLimit).toBe(2);
+  const result=await api.testsUpdate(test.id,{...detail,questionLimit:1});
+  expect(result.recalc?.queued).toBe(false);
+  await api.testsPatch(test.id,{visible:true});
+  await api.testsSaveSettings(test.id,{questionLimit:null});
+  expect(bodies.map(b=>b.question_limit)).toEqual([1,1,null]);
+ });
  it("edits only the placement settings for an attached test",async()=>{
   const attached={...test,is_owner:false,actions:{...test.actions,can_edit_metadata:false,can_edit_settings:true}};
   domain.mockImplementation(async(path:string,opts?:RequestInit)=>{

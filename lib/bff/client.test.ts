@@ -3,6 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bffBlobRequest, bffRequest } from "./client";
 afterEach(() => vi.unstubAllGlobals());
 describe("local BFF boundary", () => {
+  it("explains how to shrink a bank below a division's saved question count", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: false, status: 409, headers: new Headers(),
+      json: async () => ({ error: "question_limit_exceeds_bank" }),
+    }));
+    await expect(bffRequest("/tests/test/content", {method: "PUT", body: "{}"}))
+      .rejects.toThrow("Сначала сохраните меньшее количество выдаваемых вопросов или режим «Все вопросы»");
+  });
   it("downloads binary data through the same cookie boundary without forwarding a bearer", async () => {
     const blob = new Blob(["file"]), fetcher = vi.fn().mockResolvedValue({ ok: true, blob: async () => blob }); vi.stubGlobal("fetch", fetcher);
     expect(await bffBlobRequest("/uploads/files/id/download", { headers: { Authorization: "Bearer must-not-leak" } })).toBe(blob);

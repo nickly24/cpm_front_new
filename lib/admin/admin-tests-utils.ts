@@ -250,6 +250,7 @@ export function testDetailToFormData(test: AdminTestDetail): AdminTestFormData {
     maxQuestionId: test.maxQuestionId,
     description: test.description,
     passingScore: test.passingScore,
+    questionLimit: test.questionLimit,
     title: test.title || "",
     direction: test.direction || "",
     startDate: toDatetimeLocalValue(test.startDate),
@@ -259,6 +260,14 @@ export function testDetailToFormData(test: AdminTestDetail): AdminTestFormData {
     visible: test.visible ?? false,
     published: test.published ?? true,
   };
+}
+
+export function questionLimitError(limit: number | null | undefined, total: number): string | null {
+  if (limit == null) return null;
+  if (total === 0) return "Добавьте вопросы или выберите режим «Все вопросы».";
+  return Number.isSafeInteger(limit) && limit >= 1 && limit <= total
+    ? null
+    : `Укажите целое число вопросов от 1 до ${total}.`;
 }
 
 export const emptyAdminTestForm = (): AdminTestFormData => ({

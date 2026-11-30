@@ -21,6 +21,7 @@ export interface AdminTestListItem {
   actions?: import("@/lib/bff/tests-admin").TestsActions;
   revision?: number;
   questionCount?: number;
+  questionLimit?: number | null;
   title?: string;
   name?: string;
   startDate?: string | null;
@@ -56,6 +57,7 @@ export interface AdminTestFormData {
   maxQuestionId?: number;
   description?: string;
   passingScore?: number | null;
+  questionLimit?: number | null;
   title: string;
   direction: string;
   startDate: string;

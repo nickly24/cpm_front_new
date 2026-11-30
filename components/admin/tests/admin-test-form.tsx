@@ -1,4 +1,6 @@
 "use client";
+import { QuestionLimitField } from "./question-limit-field";
+import { questionLimitError } from "@/lib/admin/admin-tests-utils";
 import { BFF_DEV } from "@/lib/config";
 import { useContextGuard } from "@/lib/bff/use-context-guard";
 
@@ -211,6 +213,11 @@ export function AdminTestForm({
     }
 
     setError(null);
+    const limitError = questionLimitError(testData.questionLimit, testData.questions.length);
+    if (limitError) {
+      setError(limitError);
+      return;
+    }
 
     const issue = !contentReadOnly && testTextAnswerIssue(testData.questions);
     if (issue) {
@@ -376,6 +383,14 @@ export function AdminTestForm({
             />
           </label>
 
+          {BFF_DEV && editingTest?.isAttached !== false && (
+            <QuestionLimitField
+              limit={testData.questionLimit}
+              total={testData.questions.length}
+              disabled={settingsReadOnly}
+              onChange={questionLimit => setTestData(prev => ({ ...prev, questionLimit }))}
+            />
+          )}
           {BFF_DEV ? <label className={styles.field}><span className={styles.fieldLabel}>Проходной процент (необязательно)</span><input className={styles.input} type="number" min={0} max={100} value={testData.passingScore??""} disabled={settingsReadOnly} onChange={e=>setTestData(p=>({...p,passingScore:e.target.value===""?null:Number(e.target.value)}))} /></label> : null}
           {!settingsReadOnly ? (
             <>

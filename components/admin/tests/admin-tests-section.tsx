@@ -863,7 +863,7 @@ export function AdminTestsSection() {
                     <h3 className={styles.listCardTitle}>{getAdminTestTitle(test)}</h3>
                   </div>
 
-                  {BFF_DEV ? <p className={styles.panelHint}>{external ? `${test.directionName} · внешний тест выбранного подразделения` : <>{test.directionName} · владелец: {test.ownerDivisionName}<br />{test.isArchived?"Архивирован":test.isOwner?"Свой тест":test.isAttached?"Общее подключение":"Доступен в банке"}{test.origin?" · независимая копия":""} · {test.questionCount} вопросов</>}</p> : null}
+                  {BFF_DEV ? <p className={styles.panelHint}>{external ? `${test.directionName} · внешний тест выбранного подразделения` : <>{test.directionName} · владелец: {test.ownerDivisionName}<br />{test.isArchived?"Архивирован":test.isOwner?"Свой тест":test.isAttached?"Общее подключение":"Доступен в банке"}{test.origin?" · независимая копия":""} · {test.questionLimit != null ? `выдаётся ${test.questionLimit} из ${test.questionCount}` : `${test.questionCount} вопросов`}</>}</p> : null}
                   <AdminTestCardSchedule
                     external={external}
                     date={test.date}

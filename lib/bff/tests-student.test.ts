@@ -150,6 +150,16 @@ describe("paginated student catalog", () => {
     expect(domain.mock.calls[0][0]).toContain("overview=true");
   });
 
+  it("shows the placement count before start and the issued count when resuming", async () => {
+    const attempt = { id: "pinned", answer_deadline: rawAttempt.answer_deadline, upload_deadline: rawAttempt.upload_deadline, answered_count: 2, total_questions: 20 };
+    domain.mockResolvedValue(catalogPage([
+      catalogRow("new", {}, { question_count: 30 }),
+      catalogRow("started", { attempt_id: "pinned", official_reason: "resume_attempt" }, { status: "running", active_attempt: attempt, question_count: 30 }),
+    ]));
+    const result = await studentCatalog(null, 1, 5, false);
+    expect(result.tests.map(t => t.questionCount)).toEqual([30, 20]);
+  });
+
   it("keeps external tests in the same server page and preserves a zero result", async () => {
     domain.mockResolvedValue(catalogPage([catalogRow("online"), catalogRow("external", {}, { is_external: true, access: null, status: "external", date: "2026-10-08", has_result: true, rate: 0 })], 6));
     const result = await studentCatalog(null, 1, 5, false);

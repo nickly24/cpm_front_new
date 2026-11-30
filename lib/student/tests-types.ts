@@ -35,6 +35,7 @@ export interface StudentTestItem {
   endDate?: string | null;
   date?: string | null;
   timeLimitMinutes?: number | null;
+  questionCount?: number;
   visible?: boolean;
   directionName?: string;
   direction?: string;

@@ -17,6 +17,7 @@ const sampleTest: AdminTestDetail = {
   startDate: "2026-03-01T10:00:00.000Z",
   endDate: "2026-03-01T12:00:00.000Z",
   timeLimitMinutes: 45,
+  questionLimit: 1,
   published: true,
   visible: false,
   questions: [
@@ -61,6 +62,7 @@ describe("admin-test-canvas-adapter", () => {
     const canvasState = testDetailToCanvasState(sampleTest);
     const payload = canvasStateToTestFormData(canvasState);
 
+    expect(payload.questionLimit).toBe(1);
     expect(payload.title).toBe("Контрольная");
     expect(payload.questions).toHaveLength(2);
     expect(payload.questions[0]).toMatchObject({

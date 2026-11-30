@@ -39,6 +39,7 @@ export interface AdminTestDraft {
   startDate: string;
   endDate: string;
   timeLimitMinutes: number;
+  questionLimit?: number | null;
   published: boolean;
   visible: boolean;
   canvas: DraftCanvasModel;

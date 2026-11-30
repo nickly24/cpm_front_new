@@ -20,7 +20,7 @@ interface CatalogAttemptSummary { id: string; answer_deadline: string; upload_de
 interface CatalogSessionSummary { id: string; completed_at: string | null; score: number | null; calculation_status: string }
 interface StudentCatalogRow {
   id: string; organization_id: number; division_id: number; account_id: number; direction_id: number; direction_name: string; title: string;
-  start_at: string | null; end_at: string | null; time_limit_minutes: number; status: StudentTestItem["status"];
+  start_at: string | null; end_at: string | null; time_limit_minutes: number; question_count?: number; status: StudentTestItem["status"];
   access: Access | null; active_attempt: CatalogAttemptSummary | null; session: CatalogSessionSummary | null;
   is_external: boolean; date?: string; has_result: boolean; rate: number | null;
 }
@@ -109,7 +109,7 @@ export async function studentCatalog(directionName: string | null, page: number,
     const attempt = row.active_attempt;
     return {
       id: row.id, title: row.title, directionName: row.direction_name, startDate: row.start_at, endDate: row.end_at,
-      timeLimitMinutes: row.time_limit_minutes, status: row.status, isCompleted: accepted,
+      timeLimitMinutes: row.time_limit_minutes, questionCount: attempt?.total_questions ?? row.question_count, status: row.status, isCompleted: accepted,
       canStart: access.official_access_allowed && !access.attempt_id,
       canResume: access.official_reason === "resume_attempt", canSubmitExpired: access.official_reason === "pending_upload",
       canRequestHelp: access.official_reason === "upload_deadline_passed",

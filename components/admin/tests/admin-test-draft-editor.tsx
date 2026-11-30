@@ -1,5 +1,7 @@
 "use client";
 import { mergeDraftLockAcknowledgement } from "@/lib/admin/admin-test-draft-lock";
+import { QuestionLimitField } from "./question-limit-field";
+import { questionLimitError } from "@/lib/admin/admin-tests-utils";
 import { BFF_DEV } from "@/lib/config";
 import { useContextGuard } from "@/lib/bff/use-context-guard";
 
@@ -179,6 +181,7 @@ function autosaveSnapshot(draft: AdminTestDraft) {
     startDate: draft.startDate,
     endDate: draft.endDate,
     timeLimitMinutes: draft.timeLimitMinutes,
+    questionLimit: draft.questionLimit,
     published: draft.published,
     visible: draft.visible,
     canvas: normalizeCanvas(draft.canvas),
@@ -478,6 +481,8 @@ function defaultQuestion(type: AdminTestQuestionType, position: { x: number; y: 
 function validateDraft(draft: AdminTestDraft): DraftValidationError[] {
   const errors: DraftValidationError[] = [];
   const questions = draft.canvas.questions.filter((question) => !question.markedForDeletion);
+  const limitError = questionLimitError(draft.questionLimit, questions.length);
+  if (limitError) errors.push({ targetId: "metadata", message: limitError });
   if (!draft.title.trim()) errors.push({ targetId: "metadata", message: "Укажите название теста" });
   if (!draft.direction.trim()) errors.push({ targetId: "metadata", message: "Выберите направление" });
   if ((!BFF_DEV || draft.published) && (!draft.startDate || !draft.endDate)) {
@@ -3374,6 +3379,13 @@ function AdminTestDraftEditorInner({
                 <span>Лимит, минут</span>
                 <input className={styles.input} type="number" min={BFF_DEV && !draft.published ? 0 : 1} max={BFF_DEV ? 1440 : undefined} value={draft.timeLimitMinutes} onChange={(event) => setDraft((prev) => ({ ...prev, timeLimitMinutes: Number(event.target.value) }))} />
               </label>
+              {BFF_DEV && isTestPersistence && (
+                <QuestionLimitField
+                  limit={draft.questionLimit}
+                  total={sortedQuestions.filter(q => !q.markedForDeletion).length}
+                  onChange={questionLimit => setDraft(prev => ({ ...prev, questionLimit }))}
+                />
+              )}
               <label className={styles.switchLabel}>
                 <span>Видимость теста для студентов</span>
                 <input type="checkbox" checked={draft.published} onChange={(event) => setDraft((prev) => ({ ...prev, published: event.target.checked }))} />

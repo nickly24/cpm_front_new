@@ -17,6 +17,7 @@ import { TESTS_STATUS_LABELS } from "@/lib/student/tests-types";
 import {
   ArrowUpRight,
   ArrowLeft,
+  Brain,
   CalendarRange,
   CheckCircle2,
   Clock3,
@@ -166,6 +167,17 @@ export function TestDetailPanel({
         </div>
       ) : (
         <div className={styles.detailBlock}>
+          {test.questionCount != null && (
+            <div className={`${styles.infoRow} ${detail.infoRow}`}>
+              <Brain size={16} className={`${styles.infoRowIcon} ${detail.infoIcon}`} />
+              <div className={styles.infoRowText}>
+                <span className={styles.infoRowLabel}>Вопросов в попытке</span>
+                <span className={`${styles.infoRowValue} ${detail.infoValue}`}>
+                  {test.questionCount}
+                </span>
+              </div>
+            </div>
+          )}
           <div className={`${styles.infoRow} ${detail.infoRow}`}>
             <Clock3 size={16} className={`${styles.infoRowIcon} ${detail.infoIcon}`} />
             <div className={styles.infoRowText}>

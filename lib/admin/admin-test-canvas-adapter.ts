@@ -69,6 +69,7 @@ export function testDetailToCanvasState(test: AdminTestDetail): AdminTestDraft {
     startDate: toDatetimeLocalValue(test.startDate),
     endDate: toDatetimeLocalValue(test.endDate),
     timeLimitMinutes: test.timeLimitMinutes ?? 30,
+    questionLimit: test.questionLimit,
     published: test.published ?? true,
     visible: test.visible ?? false,
     canvas: {
@@ -181,6 +182,7 @@ export function canvasStateToTestFormData(state: AdminTestDraft): AdminTestFormD
     startDate: state.startDate || "",
     endDate: state.endDate || "",
     timeLimitMinutes: state.timeLimitMinutes ?? 30,
+    questionLimit: state.questionLimit,
     questions,
     visible: state.visible ?? false,
     published: state.published ?? true,

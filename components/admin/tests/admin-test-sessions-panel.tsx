@@ -263,6 +263,12 @@ export function AdminTestSessionsPanel({ testId }: AdminTestSessionsPanelProps) 
           </div>
 
           <dl className={styles.detailStatsRow}>
+            {typeof detail.session.issued_question_count === "number" && (
+              <div className={styles.detailStat}>
+                <span className={styles.detailStatLabel}>Выдано вопросов</span>
+                <strong>{detail.session.issued_question_count}</strong>
+              </div>
+            )}
             <div className={styles.detailStat}>
               <span className={styles.detailStatLabel}>Точность</span>
               <strong>
