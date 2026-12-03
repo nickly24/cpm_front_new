@@ -1,6 +1,6 @@
 import type { User } from "@/lib/auth/types";
 import { parseRetryAfterMs } from "./retry-after";
-import { BFF_BASE_URL } from "./config";
+import { withBffRoute } from "./transport";
 export interface Organization { id: number; name: string; divisions: { id: number; name: string; group_id?:number|null; permissions?:Record<string,{view:boolean;edit:boolean}> }[] }
 export interface Identity { status: true; user: User; organizations: Organization[]; context_revision: string }
 let revision = "";
@@ -37,8 +37,13 @@ async function request<T>(path: string, options: RequestInit, binary: boolean): 
       let res: Response;
       let data;
       try {
-        res = await fetch(`${BFF_BASE_URL}${path}`, { ...options, headers, credentials: "include", cache: "no-store", signal: controller.signal });
-        data = binary && res.ok ? await res.blob() : await res.json();
+        const reply = await withBffRoute(path, options.method ?? "GET", controller.signal, async (base, signal) => {
+          const response = await fetch(`${base}${path}`, { ...options, headers, credentials: "include", cache: "no-store", signal });
+          const body = binary && response.ok ? await response.blob() : await response.json();
+          return { response, body };
+        });
+        res = reply.response;
+        data = reply.body;
       } catch (error) {
         throw Object.assign(new Error(error instanceof Error ? error.message : "Не удалось получить ответ сервера"), { status: 0, code: "transport_error" });
       }
