@@ -13,7 +13,7 @@ import { fetchAdminTestById } from "@/lib/admin/admin-tests-api";
 import { fetchAdminTestOverview } from "@/lib/admin/admin-tests-monitoring-api";
 import type { AdminTestAnalytics } from "@/lib/admin/admin-tests-monitoring-types";
 import type { AdminTestDetail, Direction } from "@/lib/admin/admin-tests-types";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type WorkspaceTab = "test" | "sessions" | "attempts";
 
@@ -40,26 +40,33 @@ export function AdminTestWorkspace({
   const [analytics, setAnalytics] = useState<AdminTestAnalytics | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
 
-  const loadMeta = useCallback(async () => {
-    setLoadingOverview(true);
-    try {
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function readOverview() {
       const test = await fetchAdminTestById(testId);
       const overview = !BFF_DEV || canViewResults ? await fetchAdminTestOverview(testId) : null;
+      return { test, overview };
+    }
+    readOverview().then(({ test, overview }) => {
+      if (!active) return;
       setTestDetail(test);
       setTitle(test.title || overview?.testTitle || "Тест");
       setAnalytics(overview?.analytics || null);
       setMetaError(null);
-    } catch (err) {
+    }).catch((err: unknown) => {
+      if (!active) return;
       setAnalytics(null);
-      setMetaError(err instanceof Error?err.message:"Не удалось загрузить тест");
-    } finally {
-      setLoadingOverview(false);
-    }
-  }, [testId,canViewResults]);
+      setMetaError(err instanceof Error ? err.message : "Не удалось загрузить тест");
+    }).finally(() => { if (active) setLoadingOverview(false); });
+    return () => { active = false; };
+  }, [testId, canViewResults, refresh]);
 
-  useEffect(() => {
-    loadMeta();
-  }, [loadMeta]);
+  const reloadMeta = () => {
+    setLoadingOverview(true);
+    setRefresh(value => value + 1);
+  };
 
   const tabs: { id: WorkspaceTab; label: string }[] = [
     { id: "test", label: "Тест" },
@@ -83,7 +90,7 @@ export function AdminTestWorkspace({
             >
               Редактировать
             </Button></EditOnly>
-            <EditOnly><Button
+            {!testDetail?.multitest && <EditOnly><Button
               type="button"
               variant="ghost"
               size="sm"
@@ -91,8 +98,8 @@ export function AdminTestWorkspace({
               onClick={() => onEditInNew(testId)}
             >
               Редактировать в новом интерфейсе
-            </Button></EditOnly>
-            <Button type="button" variant="ghost" size="sm" onClick={loadMeta}>
+            </Button></EditOnly>}
+            <Button type="button" variant="ghost" size="sm" onClick={reloadMeta}>
               Обновить
             </Button>
             </div>
@@ -122,7 +129,7 @@ export function AdminTestWorkspace({
             testDetail={testDetail}
             directions={directions}
             onBack={onBack}
-            onReload={loadMeta}
+            onReload={reloadMeta}
           />
         ) : null}
         {tab === "sessions" ? <AdminTestSessionsPanel testId={testId} /> : null}

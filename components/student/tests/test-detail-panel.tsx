@@ -9,6 +9,7 @@ import {
   formatTestDate,
   formatTestScore,
   getExternalScore,
+  getTestDirectionLabel,
   getTestTitle,
   isExternalTest,
 } from "@/lib/student/tests-api";
@@ -137,6 +138,7 @@ export function TestDetailPanel({
         </div>
 
         <h2 className={styles.detailTitle}>{getTestTitle(test)}</h2>
+        {test.multiMode && <p className={styles.listItemDirection}>{getTestDirectionLabel(test)}</p>}
       </div>
 
       {external ? (

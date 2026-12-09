@@ -12,7 +12,7 @@ import { assertTestTextAnswers } from "@/lib/admin/admin-test-text-answers";
 type OwnerQuestion = { question_id: number; type: AdminTestQuestion["type"]; text: string; points: number; answers: {id:string;text:string;is_correct?:boolean}[]; correct_answers?:string[] };
 type OwnerSettings = { published: boolean; start_at: string|null; end_at: string|null; time_limit_minutes:number; question_limit?:number|null; passing_score:number|null; answers_visible:boolean };
 export type TestsActions = {can_edit_metadata:boolean;can_edit_settings:boolean;can_attach:boolean;can_copy:boolean;can_detach:boolean;can_archive:boolean;can_manage_bank:boolean};
-export type OwnerTest = {id:string;revision:number;title:string;description:string;direction_id:number;direction_name:string;owner_division_id:number;owner_division_name:string;is_owner:boolean;is_attached:boolean;is_archived:boolean;bank_available:boolean;origin:{test_id:string;source_revision:number;division_id:number}|null;actions:TestsActions;placements:{division_id:number;settings:OwnerSettings}[];created_at:string;updated_at:string;question_count:number;content_version_id:string};
+export type OwnerTest = {multitest_mode?:import("@/lib/admin/multitest-types").MultiMode;multitest?:import("@/lib/admin/multitest-types").MultiDefinition;id:string;revision:number;title:string;description:string;direction_id:number;direction_name:string;owner_division_id:number;owner_division_name:string;is_owner:boolean;is_attached:boolean;is_archived:boolean;bank_available:boolean;origin:{test_id:string;source_revision:number;division_id:number}|null;actions:TestsActions;placements:{division_id:number;settings:OwnerSettings}[];created_at:string;updated_at:string;question_count:number;content_version_id:string};
 type OwnerContent = {test_id:string;revision:number;title:string;description:string;direction_id:number;questions:OwnerQuestion[];max_question_id:number;used_option_ids:Record<string,string[]>};
 type OwnerDraft = {id:string;revision:number;title:string;description:string;direction_id:number;questions:OwnerQuestion[];layout:{question_id:number;x:number;y:number}[];state:string;source_test_id:string|null;published_test_id:string|null;created_by:number;updated_by:number;created_at:string;updated_at:string;lock:{actor_id:number;expires_at:string}|null};
 export type OwnerSubmission = {attempt_id:string;submission_id:string;account_id:number;test_id:string;revision:number;submission_status:string;calculation_status:string;calculation_revision:number;accepted_at:string;issued_question_count?:number;calculated_at:string|null;calculation_error?:string;result:{score:number;earned_points:number;max_points:number}|null};
@@ -29,7 +29,7 @@ const json = (method:string, body:unknown):RequestInit => ({method,body:JSON.str
 const operationKeys=new Map<string,string>();
 const partialCreations=new Map<string,OwnerTest>();
 function operationScope(path:string,body:unknown) {return `${getIdentity()?.context_revision}:${path}:${JSON.stringify(body)}`;}
-async function createDomain<T>(path:string,body:unknown):Promise<T> {
+export async function createDomain<T>(path:string,body:unknown):Promise<T> {
   const scope=operationScope(path,body),key=operationKeys.get(scope)||crypto.randomUUID();operationKeys.set(scope,key);
   const data=await domain<T>(path,{...json("POST",body),headers:{"Idempotency-Key":key}});
   operationKeys.delete(scope);return data;
@@ -62,7 +62,7 @@ function ownerQuestion(q:AdminTestQuestion):OwnerQuestion { return {question_id:
 function currentSettings(t:OwnerTest):OwnerSettings {return t.placements.find(p=>p.division_id===division())?.settings||{published:false,start_at:null,end_at:null,time_limit_minutes:0,passing_score:null,answers_visible:false};}
 export function testsListItem(t:OwnerTest):AdminTestListItem {
   const s=currentSettings(t);
-  return {id:t.id,title:t.title,startDate:s.start_at,endDate:s.end_at,timeLimitMinutes:s.time_limit_minutes,published:s.published,visible:s.answers_visible,description:t.description,directionName:t.direction_name,ownerDivisionId:t.owner_division_id,ownerDivisionName:t.owner_division_name,isOwner:t.is_owner,isAttached:t.is_attached,isArchived:t.is_archived,bankAvailable:t.bank_available,origin:t.origin,actions:t.actions,revision:t.revision,questionCount:t.question_count,questionLimit:s.question_limit};
+  return {id:t.id,multiMode:t.multitest_mode,title:t.title,startDate:s.start_at,endDate:s.end_at,timeLimitMinutes:s.time_limit_minutes,published:s.published,visible:s.answers_visible,description:t.description,directionName:t.direction_name,ownerDivisionId:t.owner_division_id,ownerDivisionName:t.owner_division_name,isOwner:t.is_owner,isAttached:t.is_attached,isArchived:t.is_archived,bankAvailable:t.bank_available,origin:t.origin,actions:t.actions,revision:t.revision,questionCount:t.question_count,questionLimit:s.question_limit};
 }
 export interface TestsCatalogFilter {bank?:boolean;direction?:string;relation?:string;ownerDivisionId?:string;archived?:string;q?:string}
 export interface TestsCatalogPageQuery extends TestsCatalogFilter {
@@ -131,9 +131,9 @@ export async function testsDetail(id:string):Promise<AdminTestDetail> {
   const [t,c]=await Promise.all([domain<OwnerTest>(`/tests/${id}`),domain<OwnerContent>(`/tests/${id}/content`)]);
   remember(t);contents.set(id,c);
   const s=currentSettings(t);
-  return {_id:id,title:t.title,description:t.description,direction:t.direction_name,startDate:s.start_at||"",endDate:s.end_at||"",timeLimitMinutes:s.time_limit_minutes,passingScore:s.passing_score,questionLimit:s.question_limit,published:s.published,visible:s.answers_visible,questions:c.questions.map(legacyQuestion),createdAt:t.created_at,updatedAt:t.updated_at,expectedRevision:c.revision,maxQuestionId:c.max_question_id,actions:t.actions,isAttached:t.is_attached};
+  return {_id:id,directionId:t.direction_id,multitest:t.multitest,title:t.title,description:t.description,direction:t.direction_name,startDate:s.start_at||"",endDate:s.end_at||"",timeLimitMinutes:s.time_limit_minutes,passingScore:s.passing_score,questionLimit:s.question_limit,published:s.published,visible:s.answers_visible,questions:c.questions.map(legacyQuestion),createdAt:t.created_at,updatedAt:t.updated_at,expectedRevision:t.multitest ? t.revision : c.revision,maxQuestionId:c.max_question_id,actions:t.actions,isAttached:t.is_attached};
 }
-function rfcDate(value:string) { if(!value)return null;const date=new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)?`${value}:00+03:00`:value);if(Number.isNaN(date.getTime()))throw new Error("Некорректная дата");return date.toISOString(); }
+export function rfcDate(value:string) { if(!value)return null;const date=new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)?`${value}:00+03:00`:value);if(Number.isNaN(date.getTime()))throw new Error("Некорректная дата");return date.toISOString(); }
 export async function testsCreate(p:AdminTestFormData) {
   assertTestTextAnswers(p.questions);
   const body={title:p.title,description:p.description||"",direction_id:await directionId(p.direction),questions:p.questions.map(ownerQuestion)};

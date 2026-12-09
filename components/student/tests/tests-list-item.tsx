@@ -27,7 +27,7 @@ export function TestsListItem({
 }: TestsListItemProps) {
   const external = isExternalTest(test);
   const testId = getTestId(test);
-  const directionLabel = showDirection ? getTestDirectionLabel(test) : null;
+  const directionLabel = showDirection || test.multiMode ? getTestDirectionLabel(test) : null;
   const statusLabel = external ? "Вне системы" : TESTS_STATUS_LABELS[test.status];
   const timeLimit =
     !external && test.timeLimitMinutes != null && test.timeLimitMinutes > 0

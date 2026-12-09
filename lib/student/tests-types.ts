@@ -28,6 +28,7 @@ export interface ActiveAttemptSummary {
 }
 
 export interface StudentTestItem {
+  multiMode?: import("@/lib/admin/multitest-types").MultiMode;
   id: string;
   title?: string;
   name?: string;

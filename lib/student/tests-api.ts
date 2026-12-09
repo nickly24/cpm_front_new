@@ -49,6 +49,7 @@ export async function fetchTestsWithSessions(
 
 export function getTestDirectionLabel(test: StudentTestItem): string | null {
   const name = test.directionName ?? test.direction;
+  if (test.multiMode === "thematic") return `Мультитест · ${name ?? ""}`;
   return name?.trim() ? name.trim() : null;
 }
 

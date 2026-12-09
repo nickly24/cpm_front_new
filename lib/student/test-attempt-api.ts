@@ -207,7 +207,7 @@ export function getAttemptErrorMessage(code: string): string {
     attempt_closed: "Попытка уже завершена",
     attempt_reset: "Попытка сброшена администратором. Локальные ответы сохранены отдельно.",
     review_hidden: "Просмотр ответов пока закрыт преподавателем",
-    practice_unavailable: "Тренировка пока недоступна",
+    multitest_temporarily_unavailable: "Мультитест временно недоступен. Обратитесь к администратору.", practice_unavailable: "Тренировка пока недоступна",
     answer_deadline_passed: "Время ответов истекло",
     upload_deadline_passed: "Срок отправки истёк. Локальные ответы сохранены — обратитесь к администратору.",
     indexeddb_upgrade_blocked: "Закройте другие вкладки CPM, обновите страницу и попробуйте снова.",

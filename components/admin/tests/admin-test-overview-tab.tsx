@@ -61,7 +61,13 @@ export function AdminTestOverviewTab({
         )}
       </section>
 
-      {testDetail ? (
+      {testDetail?.multitest ? (
+        <section className={styles.overviewQuestions}>
+          <h2 className={styles.overviewSectionTitle}>{testDetail.multitest.mode === "complex" ? "Комплексный мультитест" : "Мультитест по направлению"}</h2>
+          <p>{testDetail.direction} · {testDetail.multitest.sources.reduce((n, source) => n + source.count, 0)} вопросов · {testDetail.timeLimitMinutes} мин</p>
+          <p>{testDetail.description}</p>
+        </section>
+      ) : testDetail ? (
         <section className={styles.overviewQuestions}>
           <h2 className={styles.overviewSectionTitle}>Содержание теста</h2>
           <p className={styles.panelHint}>

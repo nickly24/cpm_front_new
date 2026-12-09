@@ -3,7 +3,7 @@
 import styles from "@/components/student/tests/attempt/test-attempt.module.css";
 import { DismissibleOverlay } from "@/components/ui/dismissible-overlay";
 import { AlertCircle, Send } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 export type SubmitDialogMode = "confirm" | "error";
 
@@ -31,7 +31,7 @@ export function TestAttemptSubmitDialog({
   onRetry,
 }: TestAttemptSubmitDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     dialogRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
     return () => previous?.focus({ preventScroll: true });

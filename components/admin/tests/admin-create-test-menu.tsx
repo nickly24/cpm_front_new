@@ -12,11 +12,13 @@ import {
 } from "react";
 
 interface AdminCreateTestMenuProps {
+  onCreateMulti?: () => void;
   onCreateTest: () => void;
   onCreateExternal: () => void;
 }
 
 export function AdminCreateTestMenu({
+  onCreateMulti,
   onCreateTest,
   onCreateExternal,
 }: AdminCreateTestMenuProps) {
@@ -88,6 +90,12 @@ export function AdminCreateTestMenu({
             type="button"
             role="menuitem"
             className={styles.editMicroItem}
+            hidden={!onCreateMulti}
+            onClick={() => { setOpen(false); onCreateMulti?.(); }}>
+            <span className={styles.editMicroIcon}><FilePlus2 size={14} aria-hidden /></span>
+            Создать мультитест
+          </button>
+          <button type="button" role="menuitem" className={styles.editMicroItem}
             disabled={BFF_DEV && !BFF_EXTERNAL_TESTS_DEV}
             title={BFF_DEV && !BFF_EXTERNAL_TESTS_DEV ? "Тесты вне системы пока недоступны" : undefined}
             onClick={() => {

@@ -1,3 +1,4 @@
+import { complexTestDirection, type MultiMode } from "@/lib/admin/multitest-types";
 import { domain, getIdentity } from "./client";
 import { BFF_EXTERNAL_TESTS_DEV } from "@/lib/config";
 import type { Direction, StudentTestItem, TestSession, TestsDateFilter, TestsWithSessionsResponse, TestStatusFilter } from "@/lib/student/tests-types";
@@ -19,6 +20,7 @@ export interface StudentTestsFilters { signal?: AbortSignal; search?: string; st
 interface CatalogAttemptSummary { id: string; answer_deadline: string; upload_deadline: string; answered_count: number; total_questions: number }
 interface CatalogSessionSummary { id: string; completed_at: string | null; score: number | null; calculation_status: string }
 interface StudentCatalogRow {
+  multitest_mode?: MultiMode;
   id: string; organization_id: number; division_id: number; account_id: number; direction_id: number; direction_name: string; title: string;
   start_at: string | null; end_at: string | null; time_limit_minutes: number; question_count?: number; status: StudentTestItem["status"];
   access: Access | null; active_attempt: CatalogAttemptSummary | null; session: CatalogSessionSummary | null;
@@ -27,7 +29,7 @@ interface StudentCatalogRow {
 interface StudentCatalogPage extends Page<StudentCatalogRow> { server_time: string }
 
 export async function studentDirections(signal?: AbortSignal): Promise<Direction[]> {
-  return [{ id: 0, name: "Все направления" }, ...await domain<Direction[]>("/core/directions", { signal })];
+  return [{ id: 0, name: "Все направления" }, ...await domain<Direction[]>("/core/directions", { signal }), complexTestDirection];
 }
 
 function storedAnswer(answer: Answer, type: QuestionType): StoredAttemptAnswer {
@@ -108,7 +110,7 @@ export async function studentCatalog(directionName: string | null, page: number,
       score: row.session.calculation_status === "ready" ? row.session.score ?? undefined : undefined, calculationStatus: row.session.calculation_status });
     const attempt = row.active_attempt;
     return {
-      id: row.id, title: row.title, directionName: row.direction_name, startDate: row.start_at, endDate: row.end_at,
+      id: row.id, multiMode:row.multitest_mode, title: row.title, directionName: row.direction_name, startDate: row.start_at, endDate: row.end_at,
       timeLimitMinutes: row.time_limit_minutes, questionCount: attempt?.total_questions ?? row.question_count, status: row.status, isCompleted: accepted,
       canStart: access.official_access_allowed && !access.attempt_id,
       canResume: access.official_reason === "resume_attempt", canSubmitExpired: access.official_reason === "pending_upload",
