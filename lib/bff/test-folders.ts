@@ -1,6 +1,6 @@
 import { domain } from "./client";
 
-export const foldersEnabled = process.env.NEXT_PUBLIC_CPM_TEST_FOLDERS === "1";
+export const foldersEnabled = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_CPM_TEST_FOLDERS === "1";
 export interface Folder { id: string; title: string; color: number; count: number; direction_id: number }
 export interface Navigation {
   revision: number;

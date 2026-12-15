@@ -3,12 +3,10 @@
 .line,.header{justify-content:space-between;flex-wrap:wrap;margin-bottom:15px}
 .line>span,.line>small,.open small,.hint{color:var(--ds-text-secondary);font-size:13px}
 .section h3,.path b,.header h3{font-size:18px;font-weight:500;line-height:1.35;margin:0;overflow-wrap:anywhere}
-.section .sub{margin-top:22px;font-size:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 .tile,.filters,.fields label,.search,.preview{background:var(--ds-surface);border:1px solid var(--student-search-border,var(--ds-border));border-radius:16px}
 .tile{gap:0;min-width:0}
 .tile:hover{background:var(--ds-surface-muted);border-color:#ffceba}
-.tile[data-selected=true]{background:var(--ds-accent-soft);border-color:#ffae91}
 .tile[data-over=true]{outline:2px dashed #9a79df;background:var(--ds-accent-soft)}
 .open,.path button,.more,.filters,.dest,.actions button,.header button,.fields button,.select button,.colors button,.primary{cursor:pointer;font:inherit;color:inherit;border:0;background:none}
 .open{padding:15px;gap:14px;width:100%;min-width:0;text-align:left;min-height:85px}
@@ -20,6 +18,12 @@
 .more{padding:12px;color:var(--ds-text-secondary)}
 .path{flex-wrap:wrap;gap:7px}
 .path button,.select button{display:inline-flex;gap:6px;align-items:center;color:var(--ds-accent);font-size:14px;padding:5px 0;overflow-wrap:anywhere;text-align:left}
+.path .back{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:12px;padding:9px 12px;margin-right:6px;color:var(--ds-text)}
+.path .back:hover{background:var(--ds-surface-muted)}
+.path button:not(.back):hover{text-decoration:underline}
+.dropTargets{position:fixed;z-index:100;top:12px;left:50%;transform:translateX(-50%);width:min(720px,94vw);max-height:38vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;background:var(--ds-bg);padding:12px;border-radius:18px;box-shadow:0 6px 28px #21113230}
+.dropTargets .open{min-height:58px;padding:8px}
+.dropTargets .icon{width:34px}
 .toolbar{display:flex;align-items:stretch;gap:10px;margin:0 0 16px;color:var(--ds-text);flex-wrap:wrap}
 .row{flex:1 1 250px;min-width:0}
 .search{flex:1;min-width:0;padding:0 14px;color:var(--ds-accent);height:56px}

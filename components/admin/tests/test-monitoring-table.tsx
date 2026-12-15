@@ -78,7 +78,9 @@ export function MonitoringTable({
             <thead>
               <tr>
                 <th scope="col" className={ui.student}>Студент</th>
-                <th scope="col" className={ui.value}>{sessions ? "Балл" : "Осталось"}</th>
+                <th scope="col" className={ui.value} aria-sort={sessions ? "descending" : undefined}>
+                  {sessions ? <>Балл <span aria-hidden>↓</span></> : "Осталось"}
+                </th>
                 {withStatus && <th scope="col" className={ui.check}>{sessions ? "Проверка" : "Статус"}</th>}
                 <th scope="col" className={ui.count}>{sessions ? "Ответов" : "Прогресс"}</th>
                 <th scope="col" className={ui.date}>{sessions ? "Завершение" : "Старт"}</th>

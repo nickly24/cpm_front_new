@@ -26,17 +26,17 @@ type Props={
   navigation:Navigation; directions:Direction[]; direction?:Direction; folder?:Folder;
   onOpen:(name:string,folder?:Folder)=>void;
   manage?:{onEdit:(folder?:Folder)=>void; onMove:(ids:string[],id:string)=>void};
-  admin?:boolean; filtered?:boolean;
+  admin?:boolean; filtered?:boolean; dragging?:boolean;
 };
 export const dragType="application/x-cpm-tests";
-export function CatalogFolders({navigation:nav,directions,direction,folder,onOpen,manage,admin,filtered}:Props) {
+export function CatalogFolders({navigation:nav,directions,direction,folder,onOpen,manage,admin,filtered,dragging}:Props) {
   const [over,setOver]=useState("");
   const here=direction?.name??"";
   const groups=nav.folders.filter(f=>f.direction_id===direction?.id);
   const loose=(nav.directions.find(d=>d.id===direction?.id)?.count??0)-groups.reduce((n,g)=>n+g.count,0);
   function tile(id:string,title:string,color:number,n:number,open:()=>void,item?:Folder){
     const target=!!manage&&!!direction;
-    return <div key={id} className={css.tile} data-selected={admin && direction && (folder?.id??"none")===id} data-over={over===id}
+    return <div key={id} className={css.tile} data-over={over===id}
       onDragOver={e=>{if(target&&e.dataTransfer.types.includes(dragType)){e.preventDefault();setOver(id);}}}
       onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setOver("");}}
       onDrop={e=>{
@@ -49,7 +49,7 @@ export function CatalogFolders({navigation:nav,directions,direction,folder,onOpe
         <FolderIcon color={color}/><span><b>{title}</b><small>{count(n)}</small></span>
         {(!manage||!direction)&&<ChevronRight size={18}/>}
       </button>
-      {item&&manage&&<button type="button" className={css.more} onClick={()=>manage.onEdit(item)} aria-label={"Изменить папку "+title}><Ellipsis size={19}/></button>}
+      {item&&manage&&!dragging&&<button type="button" className={css.more} onClick={()=>manage.onEdit(item)} aria-label={"Изменить папку "+title}><Ellipsis size={19}/></button>}
     </div>;
   }
   if(!direction){
@@ -62,19 +62,29 @@ export function CatalogFolders({navigation:nav,directions,direction,folder,onOpe
       {!list.length&&<p>По выбранным условиям тестов нет.</p>}
     </div>;
   }
+  const unfiled = { id: "none", title: "Без папки", count: loose, color: 5, direction_id: direction.id };
+  const destinations = groups.filter(g => g.id !== folder?.id && (dragging || !filtered || g.count));
+  if (folder?.id !== "none" && (admin || loose > 0)) destinations.push(unfiled);
   return <div className={css.section}>
     <div className={css.line}>
       <nav className={css.path} aria-label="Путь в каталоге">
-        <button type="button" onClick={()=>onOpen("")}><ArrowLeft size={16}/>Направления</button><ChevronRight size={15}/>
-        {folder?<><button type="button" onClick={()=>onOpen(here)}>{here}</button><ChevronRight size={15}/><b>{folder.title}</b></>:<b>{here}</b>}
+        <button type="button" className={css.back} onClick={() => onOpen(folder ? here : "")}>
+          <ArrowLeft size={16} aria-hidden/>Назад
+        </button>
+        <button type="button" onClick={() => onOpen("")}>Направления</button>
+        <ChevronRight size={15} aria-hidden/>
+        {folder && <>
+          <button type="button" onClick={() => onOpen(here)}>{here}</button>
+          <ChevronRight size={15} aria-hidden/>
+        </>}
+        <b aria-current="page">{folder?.title ?? here}</b>
       </nav>
-      {manage&&<button type="button" className={css.primary} onClick={()=>manage.onEdit()}><FolderPlus size={18}/>Создать папку</button>}
+      {manage && !folder && <button type="button" className={css.primary} onClick={()=>manage.onEdit()}><FolderPlus size={18}/>Создать папку</button>}
     </div>
-    {(!folder||admin)&&<div className={css.grid}>
-      {groups.filter(g=>!filtered||g.count||g.id===folder?.id).map(g=>tile(g.id,g.title,g.color,g.count,()=>onOpen(here,g),g))}
-      {admin&&tile("none","Без папки",5,loose,()=>onOpen(here))}
+    {(!folder || dragging) && destinations.length > 0 && <div className={dragging ? css.dropTargets : css.grid}>
+      {destinations.map(g => tile(g.id, g.title, g.color, g.count, () => onOpen(here, g), g.id === "none" ? undefined : g))}
     </div>}
-    {!folder&&!admin&&loose>0&&<h3 className={css.sub}>Тесты</h3>}
+    {!folder && !destinations.length && <p>По выбранным условиям тестов нет.</p>}
   </div>;
 }
 
