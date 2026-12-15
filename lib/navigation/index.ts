@@ -14,7 +14,7 @@ export const navigationByRole: Record<UserRole, RoleNavigation> = {
   admin: adminNavigation,
   examinator: examinatorNavigation,
   supervisor: supervisorNavigation,
-  staff_admin: { ...adminNavigation, brand: "CPM Кабинет", groups: adminNavigation.groups.map((group) => ({ ...group, items: group.items.filter((item) => item.id !== "access") })) },
+  staff_admin: { ...adminNavigation, brand: "CPM Кабинет", groups: adminNavigation.groups.map((group) => ({ ...group, items: group.items.filter((item) => item.id !== "access" && item.id !== "ai-studio") })) },
 };
 
 // Keep direct links from the review queue and delegated staff permissions intact.

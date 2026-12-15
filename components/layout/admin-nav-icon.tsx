@@ -16,6 +16,11 @@ function symbol(section: string, violet: string, orange: string) {
       <path d="M3 22a2 2 0 0 1 2-2h8l3 5h8l3-5h8a2 2 0 0 1 2 2v9a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Z" fill={violet}/>
       <path d="M16 30h8" stroke="#ede4ff" strokeWidth="2.5"/>
     </>;
+    case "ai-studio": return <>
+      <path d="M17 4Q19 19 33 21Q19 23 17 37Q15 23 1 21Q15 19 17 4Z" fill={violet}/>
+      <path d="M31 1Q32 9 39 10Q32 11 31 19Q30 11 23 10Q30 9 31 1Z" fill={orange}/>
+      <circle cx="32" cy="31" r="3.5" fill={orange}/>
+    </>;
     case "users": return <>
       <circle cx="28.5" cy="14" r="6.2" fill={orange}/>
       <path d="M19 31c0-6 4-9 9-9s10 3 10 9a2 2 0 0 1-2 2H21Z" fill={orange}/>

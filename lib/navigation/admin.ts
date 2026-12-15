@@ -13,7 +13,7 @@ import {
   Trophy,
   Upload,
   Users,
-  Activity,
+  Activity, Sparkles,
 } from "lucide-react";
 import type { RoleNavigation } from "./types";
 
@@ -27,6 +27,7 @@ export const adminNavigation: RoleNavigation = {
         { id: "organizations", label: "Организация", icon: Building2 },
         { id: "divisions", label: "Подразделения", icon: Building2 },
         { id: "directions", label: "Направления", icon: BookOpen },
+        { id: "ai-studio", label: "AI студия", icon: Sparkles },
         { id: "users", label: "Пользователи", icon: Users },
         { id: "access", label: "Доступ и роли", icon: Users },
         { id: "schools", label: "Школы", icon: Building2 },

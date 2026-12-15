@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { AdminNavIcon } from "@/components/layout/admin-nav-icon";
 import { useAuth } from "@/contexts/AuthContext";
 import { BFF_DEV } from "@/lib/config";
+import { rememberStudioOrigin } from "@/lib/navigation/studio-return";
 import { getNavigation, getSectionHref } from "@/lib/navigation";
 import { ADMIN_READY_SECTIONS, ADMIN_SECTION_DESCRIPTIONS } from "@/lib/navigation/admin-sections";
 import { CoreDashboardSummary } from "./core-dashboard-summary";
@@ -12,7 +13,7 @@ import { DashboardPreviews } from "./dashboard-previews";
 import styles from "./admin-dashboard.module.css";
 
 const BFF_CONNECTED = new Set([
-  "users", "schools", "train", "assignments", "tests", "test-results", "exams", "ratings",
+  "ai-studio", "users", "schools", "train", "assignments", "tests", "test-results", "exams", "ratings",
   "review-queue", "homework-archive", "monitoring", "schedule", "attendance", "scan", "zaps",
   "access", "upload", "organizations", "divisions", "directions",
 ]);
@@ -83,7 +84,8 @@ export function AdminDashboardSection() {
                 </>
               );
               return ready.has(item.id) ? (
-                <Link key={item.id} href={getSectionHref(user.role, item.id)} className={styles.row}>
+                <Link key={item.id} href={getSectionHref(user.role, item.id)} className={styles.row}
+                  {...(item.id === "ai-studio" && { onNavigate: rememberStudioOrigin })}>
                   {content}
                   <ChevronRight size={17} aria-hidden />
                 </Link>

@@ -6,6 +6,7 @@ export function isAdminCabinet(role?: UserRole): boolean {
 }
 
 export function canAccessSection(user: User | null, section: string, action: "view" | "edit" = "view"): boolean {
+  if (section === "ai-studio") return user?.role === "admin";
   // Core exposes these scoped catalogs for reading; delegated edit flags do not grant organization writes.
   if (BFF_DEV && ["organizations", "divisions", "directions"].includes(section)) {
     return action === "edit" ? user?.role === "admin" && user.organization_admin === true : isAdminCabinet(user?.role);

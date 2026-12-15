@@ -10,6 +10,7 @@ import { AdminCabinetLayout } from "./admin-cabinet-layout";
 const state = vi.hoisted(() => ({
   user: null as User | null,
   immersive: false,
+  section: "tests",
   setTheme: vi.fn(),
 }));
 
@@ -17,7 +18,7 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user })
 vi.mock("@/contexts/ThemeContext", () => ({ useTheme: () => ({ theme: "light", setTheme: state.setTheme }) }));
 vi.mock("@/contexts/cabinet-chrome-context", () => ({ useCabinetChrome: () => ({ immersive: state.immersive }) }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => `/cabinet/${state.user?.role}/tests`,
+  usePathname: () => `/cabinet/${state.user?.role}/${state.section}`,
   useRouter: () => ({ replace: vi.fn() }),
 }));
 vi.mock("next/image", () => ({ default: () => null }));
@@ -35,6 +36,7 @@ HTMLDialogElement.prototype.close ??= function () { this.open = false; };
 beforeEach(() => {
   state.user = { id: 1, role: "admin", full_name: "Демо Администратор", organization_id: 1, division_id: 2 };
   state.immersive = false;
+  state.section = "tests";
   localStorage.clear();
   vi.clearAllMocks();
 });
@@ -130,4 +132,17 @@ it("retains only the section if it is available in the new division and falls ba
   expect(contextDestination("/cabinet/staff_admin/tests", next)).toBe("/cabinet/staff_admin/tests");
   expect(contextDestination("/cabinet/admin/access", next)).toBe("/cabinet/staff_admin/tests");
   expect(contextDestination("/cabinet/admin/train/deck/6", { ...next, user: { ...user, role:"admin" } })).toBe("/cabinet/admin/train");
+});
+
+
+it("opens AI Studio without cabinet chrome and restores it when leaving the studio", () => {
+  state.section = "ai-studio";
+  const { rerender } = render(<AdminCabinetLayout role="admin">AI студия</AdminCabinetLayout>);
+  expect(screen.getByRole("main").textContent).toBe("AI студия");
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByRole("banner")).toBeNull();
+  state.section = "tests";
+  rerender(<AdminCabinetLayout role="admin">Каталог</AdminCabinetLayout>);
+  expect(screen.getByRole("navigation", { name: "Разделы кабинета" })).toBeTruthy();
+  expect(screen.getByRole("banner")).toBeTruthy();
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { rememberStudioOrigin } from "@/lib/navigation/studio-return";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCabinetChrome } from "@/contexts/cabinet-chrome-context";
 import { getNavigation, getSectionHref } from "@/lib/navigation";
@@ -23,7 +24,7 @@ const icons: Partial<Record<string, NavItem["icon"]>> = {
   access: ShieldCheck, divisions: Layers, schools: School, zaps: Mail,
 };
 const sideGroups = [
-  ["dashboard", "users", "schedule", "attendance", "zaps"],
+  ["dashboard", "ai-studio", "users", "schedule", "attendance", "zaps"],
   ["assignments", "review-queue", "tests", "exams", "train", "ratings"],
 ];
 const quickLinks = ["dashboard", "review-queue", "tests", "schedule"];
@@ -32,6 +33,7 @@ const collapseKey = "cpm-sidebar-collapsed";
 function SideLink({ item, role, active }: { item: NavItem; role: UserRole; active: boolean }) {
   const Icon = icons[item.id] ?? item.icon;
   return <Link className="admin-nav-item" href={getSectionHref(role, item.id)} prefetch={false}
+    {...(item.id === "ai-studio" && { onNavigate: rememberStudioOrigin })}
     aria-current={active ? "page" : undefined} aria-label={item.label} title={item.label}>
     <span className="admin-nav-symbol"><Icon size={22} strokeWidth={1.7} aria-hidden/>
       <span><AdminNavIcon section={item.id}/></span>
@@ -70,7 +72,8 @@ function SectionPicker({ role, section, close, name, roleName }: {
         {groups.map(group => {
           const items = matching.filter(i => i.groupTitle === group.title);
           return !items.length ? null : <section key={group.title}><h3>{group.title}</h3>
-            {items.map(item=><Link href={item.href} key={item.id} prefetch={false} onClick={close} aria-current={section === item.id ? "page" : undefined}>
+            {items.map(item=><Link href={item.href} key={item.id} prefetch={false} onClick={close}
+              {...(item.id === "ai-studio" && { onNavigate: rememberStudioOrigin })} aria-current={section === item.id ? "page" : undefined}>
               <AdminNavIcon section={item.id}/>{item.label}
             </Link>)}
           </section>;
@@ -85,7 +88,8 @@ export function AdminCabinetLayout({ role, children }: { role: UserRole; childre
   const { user } = useAuth();
   const pathname = usePathname();
   const section = pathname.split("/")[3] || "dashboard";
-  const { immersive } = useCabinetChrome();
+  const { immersive: editorOpen } = useCabinetChrome();
+  const immersive = editorOpen || (role === "admin" && section === "ai-studio");
   const [expanded, setExpanded] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(collapseKey) === "1"; } catch { return false; }

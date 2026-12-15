@@ -1,0 +1,135 @@
+.panel {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+.panel button,
+.bar,
+.bar label,
+.pager {
+  display: flex;
+  align-items: center;
+}
+.toggle {
+  padding: 12px 14px;
+  width: 100%;
+  gap: 9px;
+  font-weight: 500;
+}
+.toggle:hover,
+.pager button:hover:not(:disabled) {
+  background: var(--tint);
+}
+.toggle svg:first-child {
+  color: var(--admin-violet);
+}
+.toggle svg:last-child {
+  margin-left: auto;
+}
+.toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.bar,
+.pager {
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.bar label {
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.bar input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  padding: 4px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.bar span {
+  max-width: 45%;
+}
+.list {
+  max-height: min(440px, 50dvh);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.panel table {
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.panel th {
+  position: sticky;
+  top: 0;
+  background: var(--admin-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.panel th button {
+  gap: 4px;
+}
+.panel th,
+.panel td {
+  padding: 9px 12px;
+}
+.panel td {
+  border-bottom: 1px solid var(--line);
+}
+.panel td:nth-child(2) {
+  font-weight: 500;
+}
+.panel td:last-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pager button {
+  color: var(--ink);
+  padding: 7px;
+  border-radius: 9px;
+}
+.pager button:disabled {
+  opacity: 0.35;
+}
+.pager span {
+  margin-right: auto;
+}
+.panel [role="alert"] {
+  padding: 10px;
+  color: var(--admin-ink);
+}
+@media (max-width: 620px) {
+  .list {
+    max-height: min(330px, 40dvh);
+  }
+  .panel th,
+  .panel td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .panel td:last-child {
+    width: 81px;
+    font-size: 11px;
+  }
+  .bar,
+  .pager {
+    padding: 6px 8px;
+    gap: 2px;
+  }
+  .bar input {
+    font-size: 16px;
+  }
+  .bar span {
+    font-size: 11px;
+    max-width: 34%;
+    text-align: right;
+  }
+}

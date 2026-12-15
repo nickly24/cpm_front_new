@@ -1,5 +1,6 @@
 /** Разделы админки с готовым UI (остальные — заглушки). */
 export const ADMIN_READY_SECTIONS = new Set([
+  "ai-studio",
   "organizations",
   "divisions",
   "directions",
@@ -24,6 +25,7 @@ export const ADMIN_READY_SECTIONS = new Set([
 ]);
 
 export const ADMIN_SECTION_DESCRIPTIONS: Record<string, string> = {
+  "ai-studio": "Чаты об учениках, рейтинге и тестах",
   organizations: "Организация и участия существующих аккаунтов",
   divisions: "Подразделения и кабинеты организации",
   directions: "Общий справочник учебных направлений",

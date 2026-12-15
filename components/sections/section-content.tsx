@@ -2,6 +2,7 @@
 
 import { BFF_DEV, BFF_EXTERNAL_TESTS_DEV } from "@/lib/config";
 import {AttendanceWorkspace} from "@/components/attendance/workspace";
+import { AIStudio } from "@/components/admin/ai-studio/studio";
 import { AdminSectionAccess } from "@/components/admin/admin-section-access";
 import { AdminAccessSection } from "@/components/admin/access/admin-access-section";
 import { CoreOrganizationWorkspace } from "@/components/admin/organization/core-organization-workspace";
@@ -56,6 +57,9 @@ interface SectionContentProps {
 export function SectionContent(props: SectionContentProps) {
   if(BFF_DEV && ["schedule","attendance","scan","zaps"].includes(props.section)
     && !(props.role === "supervisor" && props.section === "attendance"))return <AttendanceWorkspace section={props.section}/>;
+  if (props.role === "admin" && props.section === "ai-studio") {
+    return <AdminSectionAccess section="ai-studio"><AIStudio /></AdminSectionAccess>;
+  }
   const connected = ["homework", "assignments", "review-queue", "homework-archive", "monitoring"].includes(props.section)
     || props.section === "tests" && (props.role === "student" || isAdminCabinet(props.role))
     || props.section === "test-results" && isAdminCabinet(props.role)

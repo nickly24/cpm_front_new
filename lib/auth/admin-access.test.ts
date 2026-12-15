@@ -53,3 +53,12 @@ describe("delegated administrative cabinet", () => {
     expect(ids).not.toContain("organizations"); expect(ids).not.toContain("divisions"); expect(ids).not.toContain("directions");
   });
 });
+
+it("exposes AI Studio to admins only, even with an explicit delegated flag", () => {
+  const delegated = { ...user, permissions: { "ai-studio": { view: true, edit: true } } };
+  expect(canAccessSection(delegated, "ai-studio")).toBe(false);
+  expect(canAccessSection(null, "ai-studio")).toBe(false);
+  expect(canAccessSection({ ...user, role: "admin" }, "ai-studio")).toBe(true);
+  expect(getNavigation("staff_admin", delegated).groups.flatMap(g => g.items.map(i => i.id))).not.toContain("ai-studio");
+  expect(getNavigation("admin").groups.flatMap(g => g.items.map(i => i.id))).toContain("ai-studio");
+});
