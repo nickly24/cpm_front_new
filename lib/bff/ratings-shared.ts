@@ -1,4 +1,5 @@
 import { domain, getIdentity } from "./client";
+import { unpackRatingsReport, type CompactRatingsReport } from "./ratings-report-compact";
 import type { RatingFreshness } from "@/lib/ratings/freshness";
 import type { AdminRatingRow, RatingDetails, RatingRecalcJob, RatingRecalcStatus } from "@/lib/admin/admin-ratings-types";
 import type { RatingsReportColumn, RatingsReportResponse, RatingsReportValue } from "@/lib/admin/ratings-report-types";
@@ -157,11 +158,12 @@ export async function ratingsAllPublished(version?: string, signal?: AbortSignal
   return { ...first, ratings: rows };
 }
 
-export function mapRatingsReport(data: { period: { date_from: string; date_to: string } | null; students: PublishedRating[]; freshness: RatingsSourceFreshness }): RatingsReportResponse {
+export function mapRatingsReport(data: { period: { date_from: string; date_to: string } | null; students: PublishedRating[]; freshness?: RatingsSourceFreshness }): RatingsReportResponse {
   const columns = new Map<string, RatingsReportColumn>();
   const values: RatingsReportValue[] = [];
   const add = (studentId: number, column: RatingsReportColumn, score: number, status?: string, details?: unknown) => {
-    columns.set(column.key, column); values.push({ student_id: studentId, column_key: column.key, score, status, details });
+    if (!columns.has(column.key)) columns.set(column.key, column);
+    values.push({ student_id: studentId, column_key: column.key, score, status, details });
   };
   const students = data.students.map(row => {
     verifyPublished(row);
@@ -169,8 +171,18 @@ export function mapRatingsReport(data: { period: { date_from: string; date_to: s
     for (const [key, label, score] of [["sum_homework", "ДЗ", r.homework.rating], ["sum_exams", "Экзамены", r.exams.rating], ["sum_tests", "Тесты", r.tests.rating], ["sum_final", "Итог", r.final_rating]] as const)
       add(p.account_id, { key, kind: "summary", label }, score);
     for (const h of r.homework.details) add(p.account_id, { key: `hw_${h.homework_id}`, kind: "homework", label: h.name, subtitle: h.deadline }, h.score, h.status, h);
-    for (const e of r.exams.details) add(p.account_id, { key: `exam_${e.exam_id}`, kind: "exam", label: e.exam_name, subtitle: e.exam_date }, e.score,
-      [e.status, e.exam_type === "classic" ? "Классический экзамен" : "Экзамен вне LMS", e.attempt_no === 2 ? "Пересдача" : "", e.has_appeal ? "После апелляции" : ""].filter(Boolean).join(" · "), e);
+    // Some restored exams have several archived grades for the same exam ID.
+    // Number occurrences per student so the second grade doesn't overwrite the first.
+    const occurrences = new Map<string, number>();
+    for (const e of r.exams.details) {
+      const base = `exam_${e.exam_id}`;
+      const occurrence = (occurrences.get(base) ?? 0) + 1;
+      occurrences.set(base, occurrence);
+      const key = occurrence === 1 ? base : `exam_repeat_${occurrence}_${e.exam_id}`;
+      const label = occurrence === 1 ? e.exam_name : `${e.exam_name} (${occurrence})`;
+      add(p.account_id, { key, kind: "exam", label, subtitle: e.exam_date }, e.score,
+        [e.status, e.exam_type === "classic" ? "Классический экзамен" : "Экзамен вне LMS", e.attempt_no === 2 ? "Пересдача" : "", e.has_appeal ? "После апелляции" : ""].filter(Boolean).join(" · "), e);
+    }
     for (const [direction, score] of Object.entries(r.tests.directions)) add(p.account_id, { key: `dir_${direction}`, kind: "test_direction", label: direction }, score);
     for (const t of r.tests.details) add(p.account_id, { key: `test_${t.source}_${t.test_id}`, kind: "test", label: t.title, group_key: `test_${t.direction}`, group_label: t.direction, subtitle: t.source === "external" ? "Внешний тест" : "Тест в системе" }, t.score, t.source, t);
     return { student_id: p.account_id, rating_id: p.account_id, place: row.place, full_name: p.full_name, class: p.class,
@@ -180,11 +192,16 @@ export function mapRatingsReport(data: { period: { date_from: string; date_to: s
   // Stable sections regardless of the first participant's individual detail order.
   const order = ["summary", "homework", "exam", "test_direction", "test"];
   return { status: true, period: data.period, students, columns: [...columns.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)), values,
-    versionId: data.freshness.version_id, ratingFreshness: mapRatingFreshness(data.freshness) };
+    versionId: data.freshness?.version_id, ratingFreshness: data.freshness && mapRatingFreshness(data.freshness) };
 }
 export async function ratingsReport(version?: string, signal?: AbortSignal): Promise<RatingsReportResponse> {
-  const data = await request<{ period: { date_from: string; date_to: string } | null; students: PublishedRating[]; freshness: RatingsSourceFreshness }>(query("report", { version }), { signal });
-  return mapRatingsReport(data);
+  const scope = getIdentity()?.user;
+  const data = await request<CompactRatingsReport>(query("report", { view: "compact", version }), { signal });
+  const students = unpackRatingsReport(data, version, scope);
+  const pub = data.publication;
+  if (!pub) return mapRatingsReport({ students, period: null, freshness: { is_stale: true, reason: "never_calculated" } });
+  const period = { date_from: pub.date_from, date_to: pub.date_to, calculated_at: pub.as_of };
+  return { ...mapRatingsReport({ students, period }), versionId: pub.version_id, revision: pub.revision };
 }
 
 export function ratingErrorMessage(code: string): string {

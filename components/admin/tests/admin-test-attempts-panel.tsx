@@ -8,9 +8,8 @@ import {
   AdminAnswerItemsList,
   attemptItemsToRows,
 } from "@/components/admin/tests/admin-answer-items-list";
-import { AdminListPaginationBar } from "@/components/admin/tests/admin-list-pagination";
+import { MonitoringDetails, MonitoringRow, MonitoringTable } from "./test-monitoring-table";
 import styles from "@/components/admin/tests/admin-tests.module.css";
-import { LoadingState } from "@/components/ui/loading-state";
 import { Button } from "@/components/ui/button";
 import {
   deleteAdminAttempt,
@@ -20,25 +19,17 @@ import {
 } from "@/lib/admin/admin-tests-monitoring-api";
 import type {
   AdminAttemptDetailResponse,
-  AdminListPagination,
   AdminTestAttemptListItem,
 } from "@/lib/admin/admin-tests-monitoring-types";
-import { formatAdminTestDate } from "@/lib/admin/admin-tests-utils";
+
+import { useAdminPage } from "@/lib/hooks/use-admin-page";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface AdminTestAttemptsPanelProps {
   testId: string;
+  onStatsChange?: () => void;
 }
-
-const emptyPagination: AdminListPagination = {
-  page: 1,
-  limit: 10,
-  total: 0,
-  totalPages: 1,
-  hasNext: false,
-  hasPrev: false,
-};
 
 function statusLabel(status: string) {
   if (status === "in_progress") return "В процессе";
@@ -47,63 +38,48 @@ function statusLabel(status: string) {
   return status;
 }
 
-export function AdminTestAttemptsPanel({ testId }: AdminTestAttemptsPanelProps) {
+export function AdminTestAttemptsPanel({ testId, onStatsChange }: AdminTestAttemptsPanelProps) {
   const {canEdit:canEditResults} = useAdminSectionAccess("test-results");
   const [mutating,setMutating] = useState(false);
   useContextGuard(mutating);
   const [searchInput, setSearchInput] = useState("");
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [page, setPage] = useState(1);
-  const [attempts, setAttempts] = useState<AdminTestAttemptListItem[]>([]);
-  const [pagination, setPagination] = useState(emptyPagination);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<AdminAttemptDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchAdminTestAttempts(testId, {
-        page,
-        search: debouncedSearch,
-        status: "active",
-      });
-      setAttempts(res.attempts);
-      setPagination(res.pagination);
-    } catch (err) {
-      setAttempts([]);
-      setPagination(emptyPagination);
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setLoading(false);
-    }
-  }, [testId, page, debouncedSearch]);
+  const read = useCallback(async (page: number, signal: AbortSignal) => {
+    const res = await fetchAdminTestAttempts(testId, {
+      page, search: debouncedSearch, status: "active", signal,
+    });
+    return { items: res.attempts, pagination: res.pagination };
+  }, [testId, debouncedSearch]);
+  const { items: attempts, page, pagination, setPage, loading, error, load } =
+    useAdminPage(JSON.stringify([testId, debouncedSearch]), read);
 
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch]);
+  const detailGeneration = useRef(0);
+  useEffect(() => () => { detailGeneration.current++; }, []);
+  const closeDetail = () => {
+    detailGeneration.current++;
+    setDetail(null);
+    setDetailLoading(false);
+  };
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const openDetail = async (attemptId: string) => {
+  const openDetail = async (row: AdminTestAttemptListItem) => {
+    const generation = ++detailGeneration.current;
     setDetailLoading(true);
+    setDetail(null);
     try {
-      const res = await fetchAdminAttemptDetail(attemptId);
-      setDetail(res);
+      const res = await fetchAdminAttemptDetail(row.attemptId, row);
+      if (generation === detailGeneration.current) setDetail(res);
     } catch (err) {
-      window.alert(
-        err instanceof Error ? err.message : "Не удалось загрузить попытку",
-      );
+      if (generation !== detailGeneration.current) return;
+      window.alert(err instanceof Error ? err.message : "Не удалось загрузить попытку");
     } finally {
-      setDetailLoading(false);
+      if (generation === detailGeneration.current) setDetailLoading(false);
     }
   };
 
-  const handleDelete = async (attemptId: string) => {
+  const handleDelete = async (attemptId: string, revision?: number) => {
     if (
       !window.confirm(
         "Удалить попытку? Студент сможет начать тест заново (если нет финальной сдачи).",
@@ -113,8 +89,9 @@ export function AdminTestAttemptsPanel({ testId }: AdminTestAttemptsPanelProps) 
     }
     setMutating(true);
     try {
-      await deleteAdminAttempt(attemptId);
-      setDetail(null);
+      await deleteAdminAttempt(attemptId, revision);
+      closeDetail();
+      onStatsChange?.();
       await load();
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Ошибка удаления");
@@ -134,7 +111,8 @@ export function AdminTestAttemptsPanel({ testId }: AdminTestAttemptsPanelProps) 
     try {
       const result = await forceSubmitAdminAttempt(attemptId);
       if(BFF_DEV)window.alert(result.message || "Сдача принята в очередь проверки");
-      setDetail(null);
+      closeDetail();
+      onStatsChange?.();
       await load();
     } catch (err) {
       window.alert(
@@ -147,146 +125,85 @@ export function AdminTestAttemptsPanel({ testId }: AdminTestAttemptsPanelProps) 
 
   return (
     <div className={styles.panel}>
-      <div className={styles.panelToolbar}>
-        <Button size="sm" variant="ghost" onClick={()=>void load()}>Обновить</Button>
-        <input
-          type="search"
-          className={styles.searchInput}
-          placeholder="Поиск по имени студента (от 2 символов)…"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-      </div>
+      <MonitoringTable
+        kind="attempts"
+        search={searchInput}
+        onSearch={setSearchInput}
+        onRefresh={() => { void load(); onStatsChange?.(); }}
+        loading={loading}
+        error={error}
+        page={page}
+        pagination={pagination}
+        onPageChange={setPage}
+      >
+        {attempts.map(row => (
+          <MonitoringRow
+            key={row.attemptId}
+            student={row}
+            seconds={row.timeExpired ? 0 : (row.remainingSeconds ?? 0)}
+            status={{ label: statusLabel(row.status), code: row.status }}
+            answered={row.answeredCount}
+            total={row.totalQuestions}
+            date={row.startedAt}
+            active={detail?.attempt.attemptId === row.attemptId}
+            mutating={mutating}
+            onDetails={() => void openDetail(row)}
+            onFinish={canEditResults ? () => void handleForceSubmit(row.attemptId) : undefined}
+            onRemove={canEditResults ? () => void handleDelete(row.attemptId, row.revision) : undefined}
+          />
+        ))}
+      </MonitoringTable>
 
-      {loading ? (
-        <LoadingState label="Загрузка попыток…" variant="panel" />
-      ) : error ? (
-        <p className={styles.errorText}>{error}</p>
-      ) : attempts.length === 0 ? (
-        <p className={styles.panelHint}>Активных попыток нет</p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.dataTable}>
-            <thead>
-              <tr>
-                <th>Студент</th>
-                <th>Статус</th>
-                <th>Прогресс</th>
-                <th>Осталось</th>
-                <th>Старт</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {attempts.map((row) => (
-                <tr key={row.attemptId}>
-                  <td>{row.studentFullName}</td>
-                  <td>
-                    <span className={styles.statusPill}>{statusLabel(row.status)}</span>
-                  </td>
-                  <td>
-                    {row.answeredCount}/{row.totalQuestions}
-                  </td>
-                  <td>
-                    {row.timeExpired || row.remainingSeconds === 0
-                      ? "0 сек"
-                      : `${row.remainingSeconds ?? 0} сек`}
-                  </td>
-                  <td>{formatAdminTestDate(row.startedAt)}</td>
-                  <td className={styles.tableActions}>
-                    <button
-                      type="button"
-                      className={styles.linkBtn}
-                      onClick={() => openDetail(row.attemptId)}
-                    >
-                      Детали
-                    </button>
-                    {canEditResults ? <><button
-                      type="button"
-                      className={styles.linkBtn}
-                      onClick={() => handleForceSubmit(row.attemptId)}
-                    >
-                      Завершить
-                    </button></> : null}
-                    {canEditResults ? <><button
-                      type="button"
-                      className={styles.linkBtnDanger}
-                      onClick={() => handleDelete(row.attemptId)}
-                    >
-                      Удалить
-                    </button></> : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {(detailLoading || detail) && (
+        <MonitoringDetails loading={detailLoading} name={detail?.studentFullName} onClose={closeDetail}>
+          {detail && (
+            <>
+              <p className={styles.panelHint}>
+                Отвечено:{" "}
+                {String(
+                  (detail.attempt as { answeredCount?: number }).answeredCount ?? "—",
+                )}{" "}
+                /{" "}
+                {String(
+                  (detail.attempt as { totalQuestions?: number }).totalQuestions ??
+                    "—",
+                )}
+              </p>
+              <h4 className={styles.detailSectionTitle}>Ответы по вопросам</h4>
+              <AdminAnswerItemsList items={attemptItemsToRows(detail.items)} />
+              <div className={styles.detailCardActions}>
+                {canEditResults ? <><Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() =>
+                    handleForceSubmit(
+                      String(
+                        (detail.attempt as { attemptId?: string }).attemptId ?? "",
+                      ),
+                    )
+                  }
+                >
+                  Завершить попытку
+                </Button></> : null}
+                {canEditResults ? <><Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    handleDelete(
+                      String(detail.attempt.attemptId ?? ""),
+                      typeof detail.attempt.revision === "number" ? detail.attempt.revision : undefined,
+                    )
+                  }
+                >
+                  Удалить попытку
+                </Button></> : null}
+              </div>
+            </>
+          )}
+        </MonitoringDetails>
       )}
-
-      <AdminListPaginationBar pagination={pagination} onPageChange={setPage} />
-
-      {detailLoading ? (
-        <LoadingState label="Загрузка деталей…" variant="compact" />
-      ) : null}
-
-      {detail ? (
-        <div className={styles.detailCard}>
-          <div className={styles.detailCardHead}>
-            <h3>{detail.studentFullName}</h3>
-            <button
-              type="button"
-              className={styles.popupClose}
-              onClick={() => setDetail(null)}
-              aria-label="Закрыть"
-            >
-              ×
-            </button>
-          </div>
-          <p className={styles.panelHint}>
-            Отвечено:{" "}
-            {String(
-              (detail.attempt as { answeredCount?: number }).answeredCount ?? "—",
-            )}{" "}
-            /{" "}
-            {String(
-              (detail.attempt as { totalQuestions?: number }).totalQuestions ??
-                "—",
-            )}
-          </p>
-          <h4 className={styles.detailSectionTitle}>Ответы по вопросам</h4>
-          <AdminAnswerItemsList items={attemptItemsToRows(detail.items)} />
-          <div className={styles.detailCardActions}>
-            {canEditResults ? <><Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() =>
-                handleForceSubmit(
-                  String(
-                    (detail.attempt as { attemptId?: string }).attemptId ?? "",
-                  ),
-                )
-              }
-            >
-              Завершить попытку
-            </Button></> : null}
-            {canEditResults ? <><Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                handleDelete(
-                  String(
-                    (detail.attempt as { attemptId?: string }).attemptId ?? "",
-                  ),
-                )
-              }
-            >
-              Удалить попытку
-            </Button></> : null}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

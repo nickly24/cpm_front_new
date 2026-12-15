@@ -14,14 +14,15 @@ export async function fetchAdminHomeworks(params: {
   type?: string;
   search?: string;
   status?: string;
-}): Promise<AdminHomeworkListResponse> {
+}, signal?: AbortSignal): Promise<AdminHomeworkListResponse> {
   const qs = new URLSearchParams();
+  if (BFF_DEV) qs.set("view", "admin");
   qs.set("page", String(params.page ?? 1));
   qs.set("limit", String(params.limit ?? 10));
   if (params.type) qs.set("type", params.type);
   if (BFF_DEV && params.status) qs.set("status", params.status);
   if (params.search?.trim()) qs.set("search", params.search.trim());
-  return apiRequest<AdminHomeworkListResponse>(`/api/get-homeworks?${qs}`);
+  return apiRequest<AdminHomeworkListResponse>(`/api/get-homeworks?${qs}`, { signal });
 }
 
 export async function fetchAdminHomeworkById(
@@ -32,9 +33,11 @@ export async function fetchAdminHomeworkById(
 
 export async function fetchAdminHomeworkOverview(
   homeworkId: number,
+  signal?: AbortSignal,
 ): Promise<AdminHomeworkOverviewResponse> {
   return apiRequest<AdminHomeworkOverviewResponse>(
     `/api/homework/${homeworkId}/overview`,
+    { signal },
   );
 }
 
@@ -46,6 +49,7 @@ export async function fetchAdminHomeworkStudents(
     search?: string;
     status?: string;
   },
+  signal?: AbortSignal,
 ): Promise<AdminHomeworkStudentsResponse> {
   const qs = new URLSearchParams();
   qs.set("page", String(params.page ?? 1));
@@ -56,6 +60,7 @@ export async function fetchAdminHomeworkStudents(
   }
   return apiRequest<AdminHomeworkStudentsResponse>(
     `/api/homework/${homeworkId}/students?${qs}`,
+    { signal },
   );
 }
 

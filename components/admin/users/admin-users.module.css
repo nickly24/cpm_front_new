@@ -266,3 +266,106 @@
 .memberRowWithGroup { flex-wrap: wrap; }
 .memberRowWithGroup > div:first-child { flex: 1 1 160px; min-width: 0; }
 .memberRowWithGroup .fieldSelect { flex: 1 1 180px; width: auto; min-width: 0; max-width: 100%; }
+
+/* Directory rows share the avatars, status treatment and separators of the dashboard. */
+:global(.admin-cabinet) .person {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+:global(.admin-cabinet) .initials {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 500;
+  --hue: #9f7dea;
+  background: color-mix(in srgb, var(--hue) 20%, transparent);
+  color: color-mix(in srgb, var(--hue) 65%, var(--ds-text));
+}
+:global(.admin-cabinet) .initials[data-tone="1"] { --hue: #ed934d; }
+:global(.admin-cabinet) .initials[data-tone="2"] { --hue: #39b196; }
+:global(.admin-cabinet) .initials[data-tone="3"] { --hue: #6897ea; }
+:global(.admin-cabinet) .initials[data-tone="4"] { --hue: #ee819b; }
+:global(.admin-cabinet) .memberName { color: var(--ds-text); font-weight: 500; font-size: 15px; }
+:global(.admin-cabinet) :is(.hint, .memberMeta, .fieldLabel) { color: var(--admin-muted); }
+:global(.admin-cabinet) .activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+:global(.admin-cabinet) .activity::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #25b483;
+}
+:global(.admin-cabinet) .activity[data-active=false]::before { background: var(--ds-danger); }
+:global(.admin-cabinet) .statsRow { align-items: center; }
+:global(.admin-cabinet) .statPill {
+  padding-inline: 0;
+  background: transparent;
+  border: none;
+  color: var(--admin-muted);
+}
+:global(.admin-cabinet) .statPill strong {
+  font-weight: 500;
+  background: var(--admin-soft);
+  padding: 3px 10px;
+  border-radius: 14px;
+  color: var(--admin-ink);
+}
+:global(.admin-cabinet) :is(.memberRow,.searchResultRow) {
+  flex-wrap: wrap;
+  border: 0;
+  border-bottom: 1px solid var(--admin-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 14px 6px;
+  overflow-wrap: anywhere;
+}
+:global(.admin-cabinet) :is(.tableActions,.memberRow,.searchResultRow) > * { min-width: 0; max-width: 100%; }
+:global(.admin-cabinet) .tableActions { align-items: center; min-width: 0; }
+:global(.admin-cabinet) .expandPanel {
+  flex: 1 1 100%;
+  min-width: 0;
+  background: var(--admin-surface);
+  padding: 15px;
+  border-radius: 18px;
+}
+:global(.admin-cabinet) .fieldLabel { font-weight: 500; font-size: 13px; }
+:global(.admin-cabinet) :is(.fieldInput,.fieldTextarea,.fieldSelect) {
+  min-height: 42px;
+  min-width: 0;
+  border-radius: 13px;
+  background: var(--admin-surface);
+  border-color: var(--admin-line);
+}
+:global(.admin-cabinet) .fieldTextarea { min-height: 96px; }
+:global(.admin-cabinet) .table .fieldSelect { min-width: 128px; text-overflow: ellipsis; }
+:global(.admin-cabinet) .metaTag:not(.inactiveBadge) {
+  color: var(--admin-violet);
+  background: color-mix(in srgb, var(--admin-violet) 10%, transparent);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+:global(.admin-cabinet) .modal { max-height: 90dvh; border-radius: 24px; }
+:global(.admin-cabinet) .modalTitle { font-weight: 500; }
+@media(max-width: 780px) {
+  :global(.admin-cabinet) :is(.fieldInput,.fieldSelect,.fieldTextarea) { font-size: 16px; }
+  :global(.admin-cabinet) .overlay { align-items: end; padding: 0; }
+  :global(.admin-cabinet) .modal {
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding: 19px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  :global(.admin-cabinet) .memberList { max-height: 55dvh; }
+}

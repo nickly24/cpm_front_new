@@ -125,7 +125,12 @@ export function formatReportPeriod(period: {
   if (!period) {
     return "Период не указан";
   }
-  return `${period.date_from} — ${period.date_to}`;
+  const from = new Date(period.date_from);
+  const to = new Date(period.date_to);
+  if (!(from <= to)) return `${period.date_from} — ${period.date_to}`;
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  }).formatRange(from, to);
 }
 
 export function formatScore(value: number | undefined | null): string {

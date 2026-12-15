@@ -17,9 +17,21 @@ export const navigationByRole: Record<UserRole, RoleNavigation> = {
   staff_admin: { ...adminNavigation, brand: "CPM Кабинет", groups: adminNavigation.groups.map((group) => ({ ...group, items: group.items.filter((item) => item.id !== "access") })) },
 };
 
+// Keep direct links from the review queue and delegated staff permissions intact.
+const hiddenAdminSections = new Set(["monitoring", "homework-archive", "test-results"]);
+
 export function getNavigation(role: UserRole, user?: User | null): RoleNavigation {
   const original = navigationByRole[role];
-  const navigation = { ...original, groups: original.groups.map(g=>({...g,items:g.items.filter(i=>BFF_DEV ? i.id!=="telegram-bot" : !["organizations","divisions","directions"].includes(i.id))})) };
+  const navigation = {
+    ...original,
+    groups: original.groups.map(group => ({
+      ...group,
+      items: group.items.filter(({ id }) => {
+        if (role === "admin" && hiddenAdminSections.has(id)) return false;
+        return BFF_DEV ? id !== "telegram-bot" : !["organizations", "divisions", "directions"].includes(id);
+      }),
+    })),
+  };
   if (role !== "staff_admin") return navigation;
   return { ...navigation, groups: navigation.groups.map((group) => ({ ...group, items: group.items.filter((item) => canAccessSection(user ?? null, item.id) || BFF_DEV && (item.id==="schedule" || ["attendance","scan","zaps"].includes(item.id) && (user?.organizations?.find(o=>o.id===user.organization_id)?.divisions as {permissions?:Record<string,{view:boolean}>}[]|undefined)?.some(d=>d.permissions?.[item.id]?.view))) })).filter((group) => group.items.length > 0) };
 }

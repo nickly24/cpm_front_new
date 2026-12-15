@@ -7,15 +7,12 @@ import { AdminHomeworkOverviewTab } from "@/components/admin/homework/admin-home
 import { AdminHomeworkStudentsPanel } from "@/components/admin/homework/admin-homework-students-panel";
 import styles from "@/components/admin/tests/admin-tests.module.css";
 import { Button } from "@/components/ui/button";
-import {
-  fetchAdminHomeworkById,
-  fetchAdminHomeworkOverview,
-} from "@/lib/admin/admin-homework-api";
+import { fetchAdminHomeworkOverview } from "@/lib/admin/admin-homework-api";
 import type {
-  AdminHomeworkAnalytics,
   AdminHomeworkItem,
+  AdminHomeworkOverviewResponse,
 } from "@/lib/admin/admin-homework-types";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type WorkspaceTab = "homework" | "students";
 
@@ -31,33 +28,35 @@ export function AdminHomeworkWorkspace({
   onEdit,
 }: AdminHomeworkWorkspaceProps) {
   const [tab, setTab] = useState<WorkspaceTab>("homework");
-  const [title, setTitle] = useState("Домашнее задание");
-  const [homework, setHomework] = useState<AdminHomeworkItem | null>(null);
-  const [analytics, setAnalytics] = useState<AdminHomeworkAnalytics | null>(
-    null,
-  );
+  const [overview, setOverview] = useState<AdminHomeworkOverviewResponse | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
-
-  const loadMeta = useCallback(async () => {
-    setLoadingOverview(true);
-    try {
-      const [hw, overview] = await Promise.all([
-        fetchAdminHomeworkById(homeworkId),
-        fetchAdminHomeworkOverview(homeworkId),
-      ]);
-      setHomework(hw);
-      setAnalytics(overview.analytics);
-      setTitle(hw.name || overview.homework?.name || "Домашнее задание");
-    } catch {
-      setAnalytics(null);
-    } finally {
-      setLoadingOverview(false);
-    }
-  }, [homeworkId]);
+  const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const loadMeta = () => setRevision((value) => value + 1);
+  const homework = overview?.homework?.id === homeworkId ? overview.homework : null;
 
   useEffect(() => {
-    loadMeta();
-  }, [loadMeta]);
+    const controller = new AbortController();
+    const { signal } = controller;
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      setLoadingOverview(true);
+      setError(null);
+      void fetchAdminHomeworkOverview(homeworkId, signal)
+        .then((data) => {
+          if (!signal.aborted) setOverview(data);
+        })
+        .catch((err) => {
+          if (signal.aborted) return;
+          setOverview(null);
+          setError(err instanceof Error ? err.message : "Не удалось загрузить сводку");
+        })
+        .finally(() => {
+          if (!signal.aborted) setLoadingOverview(false);
+        });
+    });
+    return () => controller.abort();
+  }, [homeworkId, revision]);
 
   const tabs: { id: WorkspaceTab; label: string }[] = [
     { id: "homework", label: "Задание" },
@@ -70,7 +69,7 @@ export function AdminHomeworkWorkspace({
         <div className={styles.fullscreenHeaderContent}>
           <AdminFullscreenBack onBack={onBack} />
           <div className={styles.fullscreenHeaderMain}>
-            <h1 className={styles.fullscreenTitle}>{title}</h1>
+            <h1 className={styles.fullscreenTitle}>{homework?.name || "Домашнее задание"}</h1>
             <div className={styles.fullscreenHeaderActions}>
             <EditOnly><Button
               type="button"
@@ -103,16 +102,18 @@ export function AdminHomeworkWorkspace({
       </nav>
 
       <div className={styles.fullscreenBody}>
-        {tab === "homework" ? (
+        {tab === "students" ? (
+          <AdminHomeworkStudentsPanel homeworkId={homeworkId} />
+        ) : error ? (
+          <p role="alert" className={styles.panelHint}>{error}</p>
+        ) : (
           <AdminHomeworkOverviewTab
             loading={loadingOverview}
-            analytics={analytics}
+            analytics={homework ? overview?.analytics ?? null : null}
             homework={homework}
             onBack={onBack}
             onReload={loadMeta}
           />
-        ) : (
-          <AdminHomeworkStudentsPanel homeworkId={homeworkId} />
         )}
       </div>
     </div>

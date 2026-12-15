@@ -1,16 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchAdminRatingPage, fetchAdminRatingFreshness, type AdminRatingPage } from "@/lib/admin/admin-ratings-api";
-import type { RatingFreshness } from "./freshness";
+import { fetchAdminRatingPage, type AdminRatingPage } from "@/lib/admin/admin-ratings-api";
 
 const PAGE_SIZE = 50;
 interface Feed {
  key: string; rows: AdminRatingPage["ratings"]; total: number; publication: AdminRatingPage["publication"];
  loading: boolean; loadingMore: boolean; error: string | null; moreError: string | null;
- freshness: RatingFreshness | null; checking: boolean;
 }
-const empty = (key: string): Feed => ({ key, rows: [], total: 0, publication: null, loading: true, loadingMore: false, error: null, moreError: null, freshness: null, checking: false });
+const empty = (key: string): Feed => ({ key, rows: [], total: 0, publication: null, loading: true, loadingMore: false, error: null, moreError: null });
 
 export function useAdminRatingFeed(scope: string, version: string, query: string) {
  const [revision, setRevision] = useState(0);
@@ -20,17 +18,15 @@ export function useAdminRatingFeed(scope: string, version: string, query: string
  useEffect(() => {
   const controller = new AbortController(); const context = { key, controller, busy: true }; request.current = context;
   void (async () => {
+   // Strict Mode can dispose and recreate the initial effect synchronously.
+   // Let that cleanup cancel the discarded read before it reaches the BFF.
+   await Promise.resolve();
+   if (controller.signal.aborted) return;
    try {
     const page = await fetchAdminRatingPage({ version: version || undefined, q: query || undefined, limit: PAGE_SIZE, offset: 0 }, controller.signal);
     if (controller.signal.aborted || request.current !== context) return;
-    setState({ ...empty(key), rows: page.ratings, total: page.total, publication: page.publication, loading: false, checking: true });
+    setState({ ...empty(key), rows: page.ratings, total: page.total, publication: page.publication, loading: false });
     context.busy = false;
-    try {
-     const freshness = await fetchAdminRatingFreshness(page.publication?.version_id, controller.signal);
-     if (!controller.signal.aborted && request.current === context) setState(previous => ({ ...previous, freshness, checking: false }));
-    } catch {
-     if (!controller.signal.aborted && request.current === context) setState(previous => ({ ...previous, checking: false, freshness: { scope: "ratings", isStale: true, reason: "source_unavailable", activeJobId: null, versionId: page.publication?.version_id } }));
-    }
    } catch (e) {
     context.busy = false;
     if (!controller.signal.aborted && request.current === context) setState({ ...empty(key), loading: false, error: e instanceof Error ? e.message : "Не удалось загрузить рейтинг" });

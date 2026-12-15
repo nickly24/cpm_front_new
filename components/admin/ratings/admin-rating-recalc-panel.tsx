@@ -75,7 +75,7 @@ export function AdminRatingRecalcPanel({
       >
         <h2 className={userStyles.modalTitle}>Пересчёт рейтинга</h2>
         <p className={ratingStyles.pageSubtitle} style={{ margin: "0 0 16px" }}>
-          Задача запустится в фоне. Прогресс и результат — во вкладке «Журнал пересчётов».
+          Задача запустится в фоне. Прогресс и результат появятся в журнале пересчётов.
         </p>
 
         <form className={userStyles.formGrid} onSubmit={handleSubmit}>

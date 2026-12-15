@@ -50,6 +50,7 @@ export interface RatingsReportPeriod {
 export interface RatingsReportData {
   ratingFreshness?: RatingFreshness;
   versionId?: string;
+  revision?: number;
   period: RatingsReportPeriod | null;
   students: RatingsReportStudent[];
   columns: RatingsReportColumn[];
@@ -61,6 +62,7 @@ export interface RatingsReportResponse {
   ratingFreshness?: RatingFreshness;
   status: boolean;
   versionId?: string;
+  revision?: number;
   error?: string;
   message?: string;
   period?: RatingsReportPeriod | null;

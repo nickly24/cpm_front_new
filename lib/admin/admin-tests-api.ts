@@ -32,9 +32,10 @@ export async function fetchAdminTestsByDirection(
 
 export async function fetchAdminTestById(
   testId: string,
+  signal?: AbortSignal,
 ): Promise<AdminTestDetail> {
-  if (BFF_DEV) return bffTests.testsDetail(testId);
-  return apiRequest<AdminTestDetail>(`/test/${testId}`);
+  if (BFF_DEV) return bffTests.testsDetail(testId, signal);
+  return apiRequest<AdminTestDetail>(`/test/${testId}`, { signal });
 }
 
 export async function createAdminTest(

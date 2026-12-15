@@ -175,3 +175,11 @@
 .eventLink:hover {
   text-decoration: underline;
 }
+
+:global(.admin-cabinet) .panel :is(.stateBox,.commitCard,.eventItem) { background:var(--admin-surface); border-color:var(--admin-line); }
+:global(.admin-cabinet) .panel .commitHead:hover { background:var(--admin-hover); }
+:global(.admin-cabinet) .panel :is(.emptyTitle,.commitActor,.eventType,.commitPreview) { color:var(--ds-text); }
+:global(.admin-cabinet) .panel :is(.scopeHint,.emptyHint,.commitTime,.eventQuestion,.eventRevision) { color:var(--admin-muted); }
+:global(.admin-cabinet) .panel .commitBadge { background:var(--admin-soft); color:var(--admin-ink); }
+:global(.admin-cabinet) .panel .commitToggle { color:var(--admin-violet); }
+:global(.admin-cabinet) .panel .eventList { border-color:var(--admin-line); }

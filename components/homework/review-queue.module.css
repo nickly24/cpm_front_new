@@ -180,3 +180,104 @@
 
 .pdfPane > :last-child{flex:1;min-height:0;border:0;border-radius:0}
 .workspaceError{padding:11px 20px;background:#fff0ee;color:#ac3d31;font-size:13px;line-height:1.5;flex-shrink:0;overflow-wrap:anywhere}
+
+/* Staff share the queue component. Its list styling is limited to the admin shell. */
+:global(.admin-cabinet) .pageHeader { border:0; padding:0; background:none; gap:14px; flex-wrap:wrap; }
+:global(.admin-cabinet) .pageHeader h1 { font-size:23px; }
+:global(.admin-cabinet) .pageHeader p { color:var(--admin-muted); margin-top:4px; }
+:global(.admin-cabinet) .eyebrow { color:var(--admin-violet); letter-spacing:0; text-transform:none; font-size:12px; font-weight:500; }
+:global(.admin-cabinet) .page :is(button,.button) { border-radius:14px; font-weight:500; }
+:global(.admin-cabinet) .page :is(button,.button):hover { background:var(--admin-hover); }
+:global(.admin-cabinet) .toolbar { gap:12px; flex-wrap:wrap; }
+:global(.admin-cabinet) .search {
+  flex:1 1 min(100%,250px); min-width:0; max-width:none; min-height:54px;
+  background:var(--admin-surface); color:var(--ds-accent); border-radius:16px;
+}
+:global(.admin-cabinet) .count { border-radius:14px; padding:6px 12px; background:var(--admin-soft); color:var(--admin-ink); }
+:global(.admin-cabinet) .tabs { gap:23px; padding:0; margin-bottom:-18px; border-color:var(--admin-line); }
+:global(.admin-cabinet) .tabs button {
+  min-height:48px; padding:8px 0 14px; border:0; border-bottom:3px solid transparent;
+  border-radius:0; background:none; color:var(--admin-muted); font-weight:400; font-size:15px;
+}
+:global(.admin-cabinet) .tabs button:is(:hover,[aria-pressed="true"]) {
+  background:none; border-bottom-color:var(--ds-accent); color:var(--ds-text); font-weight:500;
+}
+:global(.admin-cabinet) :is(.loading,.empty) { border:0; background:none; min-height:210px; color:var(--admin-muted); }
+:global(.admin-cabinet) .empty svg { color:var(--admin-violet); }
+:global(.admin-cabinet) .cards { display:flex; flex-direction:column; gap:0; container-type:inline-size; }
+:global(.admin-cabinet) .workCard {
+  display:grid; grid-template-columns:minmax(0,1.2fr) minmax(130px,.55fr) minmax(145px,.8fr) minmax(156px,.65fr);
+  grid-template-areas:"student status file actions"; align-items:center;
+  gap:12px 18px; padding:20px 12px; background:none; border-radius:0;
+  border:0; border-bottom:1px solid var(--admin-line); box-shadow:none;
+}
+:global(.admin-cabinet) .workCard>* { min-width:0; }
+:global(.admin-cabinet) .workCard:hover { background:var(--admin-hover); }
+:global(.admin-cabinet) .cardTitle { grid-area:student; }
+:global(.admin-cabinet) .cardTitle h2 { font-size:16px; font-weight:500; margin:0 0 5px; }
+:global(.admin-cabinet) .cardTitle p { color:var(--admin-violet); font-size:13px; }
+:global(.admin-cabinet) .cardTop { grid-area:status; }
+:global(.admin-cabinet) .cardMeta { grid-area:file; }
+:global(.admin-cabinet) :is(.cardMeta,.cardTop) { align-items:flex-start; flex-direction:column; gap:6px; }
+:global(.admin-cabinet) .group { text-align:left; max-width:none; }
+:global(.admin-cabinet) :is(.group,.reviewer,.cardMeta) { font-size:12px; color:var(--admin-muted); line-height:1.5; }
+:global(.admin-cabinet) .cardBottom { grid-area:actions; flex-direction:column-reverse; align-items:flex-end; text-align:right; margin:0; border:0; padding:0; gap:6px; }
+:global(.admin-cabinet) .cardBottom:has(.cardScore) { flex-direction:column; }
+:global(.admin-cabinet) .cardScore { font-size:20px; font-weight:500; letter-spacing:0; }
+:global(.admin-cabinet) .badge { border-radius:10px; font-size:12px; padding:5px 9px; font-weight:500; }
+:global(.admin-cabinet) .commentPreview { grid-column:1/-1; background:var(--admin-soft); color:var(--admin-ink); border-radius:12px; }
+:global(.admin-cabinet) .page button.openButton { background:var(--admin-soft); color:var(--admin-ink); min-height:38px; padding:8px 12px; border-radius:12px; }
+:global(.admin-cabinet) .page button.openButton:hover { background:var(--ds-accent-hover); color:white; }
+:global(.admin-cabinet) .metrics { grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px; }
+:global(.admin-cabinet) .metric { background:var(--admin-surface); padding:18px; border-radius:19px; overflow-wrap:anywhere; }
+:global(.admin-cabinet) .metric strong { font-size:20px; font-weight:500; }
+:global(.admin-cabinet) .metric>span { color:var(--admin-violet); }
+:global(.admin-cabinet) .metric p { color:var(--admin-muted); line-height:1.45; }
+:global(.admin-cabinet) .list { gap:0; }
+:global(.admin-cabinet) .list article { display:flex; flex-direction:row; align-items:center; gap:10px; flex-wrap:wrap; background:none; border:0; border-bottom:1px solid var(--admin-line); border-radius:0; padding:16px 8px; }
+:global(.admin-cabinet) .list article h2 { font-size:15px; font-weight:500; margin:0; }
+:global(.admin-cabinet) .list article>span { color:var(--admin-muted); font-size:13px; }
+:global(.admin-cabinet) .page>h2 { font-size:20px; font-weight:500; }
+:global(html.dark .admin-cabinet) .badge[data-state="submitted"] { color:#ffc28e; background:#ef9f5b20; }
+:global(html.dark .admin-cabinet) .badge[data-state="in_review"] { color:#b5cfff; background:#709fe52a; }
+:global(html.dark .admin-cabinet) .badge[data-state="revision_requested"] { color:#f5cd82; background:#ffc04322; }
+:global(html.dark .admin-cabinet) :is(.badge[data-state="graded"],.success) { color:#97d9b9; background:#2bba7f23; }
+:global(html.dark .admin-cabinet) .error { color:#ffabab; background:#ea6c7017; }
+@container(max-width:800px) {
+  :global(.admin-cabinet) .workCard {
+    grid-template-columns:minmax(0,1fr) minmax(155px,.7fr); gap:12px;
+    grid-template-areas:"student status" "file actions";
+  }
+  :global(.admin-cabinet) .cardTop { align-items:flex-end; }
+  :global(.admin-cabinet) .group { text-align:right; }
+}
+@container(max-width:500px) {
+  :global(.admin-cabinet) .workCard { display:flex; flex-direction:column; padding:18px 0; gap:11px; align-items:stretch; }
+  :global(.admin-cabinet) .workCard :is(.cardTop,.cardBottom) { flex-direction:row; align-items:center; gap:10px; }
+  :global(.admin-cabinet) .cardBottom { text-align:left; }
+  :global(.admin-cabinet) .cardMeta { flex-flow:row wrap; gap:4px 16px; }
+}
+@media (max-width:700px) {
+  :global(.admin-cabinet) .tabs { gap:18px; margin-bottom:-14px; }
+  :global(.admin-cabinet) .tabs button { font-size:13px; }
+  :global(.admin-cabinet) .search input { font-size:16px; }
+  :global(.admin-cabinet) .count { font-size:12px; }
+}
+
+/* ReviewWorkspace is portalled to body, outside the cabinet element. */
+:global(body:has(.admin-cabinet)) .workspace {
+  background:var(--ds-bg);
+  --review-main:var(--ds-surface);
+  --review-tint:color-mix(in srgb,var(--ds-text) 5%,var(--ds-surface));
+}
+:global(body:has(.admin-cabinet)) .workspace :is(.reviewPane,.pdfToolbar,.mobilePaneTabs) { background:var(--review-main); border-color:var(--ds-border); }
+:global(body:has(.admin-cabinet)) .workspace :is(.pdfPane,.segmented) { background:var(--review-tint); }
+:global(body:has(.admin-cabinet)) .workspace :is(.field input,.field textarea,.checkbox,.detailBlock) { border-color:var(--ds-border); }
+:global(body:has(.admin-cabinet)) .workspace :is(.field input,.field textarea,.segmented button[aria-pressed="true"]) { background:var(--review-main); color:var(--ds-text); }
+:global(body:has(.admin-cabinet)) .workspace :is(.pdfToolbar>div,.pdfToolbar a) { color:var(--ds-text-secondary); }
+:global(body:has(.admin-cabinet)) .workspace button:hover:not(:disabled) { background:var(--review-tint); color:var(--ds-text); }
+:global(body:has(.admin-cabinet)) .workspace button.primary { background:var(--ds-accent); border-color:transparent; color:white; }
+:global(body:has(.admin-cabinet)) .workspace button.primary:hover:not(:disabled) { background:var(--ds-accent-hover); color:white; }
+:global(html.dark body:has(.admin-cabinet)) .workspace .scoreResult { color:#97d9b9; }
+:global(html.dark body:has(.admin-cabinet)) .workspace :is(.confirmCard,.confirmCard h3) { background:#3b2529; color:#ffabab; border-color:#844944; }
+:global(html.dark body:has(.admin-cabinet)) .workspace :is(.revisionNote,.legacyFileNotice,.legacyFileNotice p,.legacyFileNotice a) { background:#322921; border-color:#56402e; color:#ffc28e; }

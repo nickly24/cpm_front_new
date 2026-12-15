@@ -5,7 +5,7 @@ import { externalAdminItem, externalCatalog, externalResultItems } from "./exter
 import type { AdminTestChangesResponse, AdminTestDetail, AdminTestFormData, AdminTestListItem, AdminTestQuestion, Direction } from "@/lib/admin/admin-tests-types";
 import type { AdminTestDraft } from "@/lib/admin/admin-test-drafts-types";
 import type { AdminTestUpdateResponse } from "@/lib/admin/admin-tests-api";
-import type { AdminListQuery, AdminTestAttemptsListResponse, AdminTestSessionsListResponse } from "@/lib/admin/admin-tests-monitoring-types";
+import type { AdminListQuery, AdminSessionResetRef, AdminTestStudentRef, AdminTestAttemptsListResponse, AdminTestSessionsListResponse, AdminTestOverviewResponse } from "@/lib/admin/admin-tests-monitoring-types";
 import { testDetailToCanvasState, allocateStableQuestionIds, parseAnswerIdFromCanvasId } from "@/lib/admin/admin-test-canvas-adapter";
 import { assertTestTextAnswers } from "@/lib/admin/admin-test-text-answers";
 
@@ -16,13 +16,14 @@ export type OwnerTest = {multitest_mode?:import("@/lib/admin/multitest-types").M
 type OwnerContent = {test_id:string;revision:number;title:string;description:string;direction_id:number;questions:OwnerQuestion[];max_question_id:number;used_option_ids:Record<string,string[]>};
 type OwnerDraft = {id:string;revision:number;title:string;description:string;direction_id:number;questions:OwnerQuestion[];layout:{question_id:number;x:number;y:number}[];state:string;source_test_id:string|null;published_test_id:string|null;created_by:number;updated_by:number;created_at:string;updated_at:string;lock:{actor_id:number;expires_at:string}|null};
 export type OwnerSubmission = {attempt_id:string;submission_id:string;account_id:number;test_id:string;revision:number;submission_status:string;calculation_status:string;calculation_revision:number;accepted_at:string;issued_question_count?:number;calculated_at:string|null;calculation_error?:string;result:{score:number;earned_points:number;max_points:number}|null};
-type OwnerAttempt = {id:string;revision:number;account_id:number;test_id:string;status:string;started_at:string;answer_deadline:string;completed_at:string|null;questions:OwnerQuestion[];answers:{question_id:number;value:unknown}[];question_order:number[];submission_id:string|null;practice:boolean;server_time:string};
+type OwnerAttempt = {id:string;revision:number;account_id:number;test_id:string;status:string;started_at:string;answer_deadline:string;completed_at:string|null;questions:OwnerQuestion[]|null;answers:{question_id:number;value:unknown}[]|null;question_order:number[]|null;submission_id:string|null;practice:boolean;server_time:string};
 type Page<T> = {items:T[];total:number;limit:number;offset:number};
 const tests = new Map<string,OwnerTest>();
 const contents = new Map<string,OwnerContent>();
 const drafts = new Map<string,OwnerDraft>();
-const attempts = new Map<string,OwnerAttempt>();
-const submissions = new Map<string,OwnerSubmission>();
+// Legacy callers can reset by ID. Retain only the revision they have seen.
+const attemptRevisions = new Map<string, number>();
+const submissionRevisions = new Map<string, { attemptId: string; revision: number }>();
 const draftRuns = new Map<string,Promise<unknown>>();
 const publicationRevisions = new Map<string,number>();
 const json = (method:string, body:unknown):RequestInit => ({method,body:JSON.stringify(body)});
@@ -127,11 +128,19 @@ export async function testsCatalog(filter:TestsCatalogFilter={}):Promise<AdminTe
   ]);
   return [...internal.map(t=>testsListItem(remember(t))), ...external.map(externalAdminItem)];
 }
-export async function testsDetail(id:string):Promise<AdminTestDetail> {
-  const [t,c]=await Promise.all([domain<OwnerTest>(`/tests/${id}`),domain<OwnerContent>(`/tests/${id}/content`)]);
+function readTest<T>(path: string, signal?: AbortSignal) {
+  return signal ? domain<T>(path, { signal }) : domain<T>(path);
+}
+
+export async function testsDetail(id: string, signal?: AbortSignal): Promise<AdminTestDetail> {
+  const [t, c] = await Promise.all([
+    readTest<OwnerTest>(`/tests/${id}`, signal),
+    readTest<OwnerContent>(`/tests/${id}/content`, signal),
+  ]);
+  signal?.throwIfAborted();
   remember(t);contents.set(id,c);
   const s=currentSettings(t);
-  return {_id:id,directionId:t.direction_id,multitest:t.multitest,title:t.title,description:t.description,direction:t.direction_name,startDate:s.start_at||"",endDate:s.end_at||"",timeLimitMinutes:s.time_limit_minutes,passingScore:s.passing_score,questionLimit:s.question_limit,published:s.published,visible:s.answers_visible,questions:c.questions.map(legacyQuestion),createdAt:t.created_at,updatedAt:t.updated_at,expectedRevision:t.multitest ? t.revision : c.revision,maxQuestionId:c.max_question_id,actions:t.actions,isAttached:t.is_attached};
+  return {_id:id,directionId:t.direction_id,multitest:t.multitest,title:t.title,description:t.description,direction:t.direction_name,startDate:s.start_at||"",endDate:s.end_at||"",timeLimitMinutes:s.time_limit_minutes,passingScore:s.passing_score,questionLimit:s.question_limit,published:s.published,visible:s.answers_visible,questions:(c.questions ?? []).map(legacyQuestion),createdAt:t.created_at,updatedAt:t.updated_at,expectedRevision:t.multitest ? t.revision : c.revision,maxQuestionId:c.max_question_id,actions:t.actions,isAttached:t.is_attached};
 }
 export function rfcDate(value:string) { if(!value)return null;const date=new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)?`${value}:00+03:00`:value);if(Number.isNaN(date.getTime()))throw new Error("Некорректная дата");return date.toISOString(); }
 export async function testsCreate(p:AdminTestFormData) {
@@ -239,28 +248,176 @@ export async function testsHistory(id:string,filter:{page?:number;limit?:number;
   const versions=await allTestsPages<Version>(`/tests/${id}/history`);const items=versions.flatMap((v,i)=>(v.change_batch?.changes||[]).map((c,j)=>({id:`${v.id}-${j}`,testId:id,questionId:c.question_id??null,changeKey:`${v.id}-${j}`,eventType:(c.kind==="questions_reordered"?"question_reordered":c.kind) as "question_updated",actor:{userId:v.actor_id,role:v.change_batch?.actor_role,fullName:`Аккаунт ${v.actor_id}`},changedAt:v.created_at,revision:versions.length-i,before:c.before,after:c.after,diff:{fieldChanges:Object.fromEntries(Object.keys(c.after||c.before||{}).filter(k=>JSON.stringify(c.before?.[k])!==JSON.stringify(c.after?.[k])).map(k=>[k,{before:c.before?.[k],after:c.after?.[k]}]))},context:{source:"tests-service"}}))).filter(c=>(filter.questionId===undefined||c.questionId===filter.questionId)&&(!filter.eventType||c.eventType===filter.eventType));
   const page=filter.page||1,limit=filter.limit||20,total=items.length,totalPages=Math.max(1,Math.ceil(total/limit));return {success:true,items:items.slice((page-1)*limit,page*limit),pagination:{page,limit,total,totalPages,hasNext:page<totalPages,hasPrev:page>1}};
 }
-function pagination(total:number,p:AdminListQuery) {const page=p.page||1,limit=p.limit||10,totalPages=Math.max(1,Math.ceil(total/limit));return {page,limit,total,totalPages,hasNext:page<totalPages,hasPrev:page>1};}
 async function accountNames() {
   const names=new Map<number,string>();
   try {for(let offset=0;offset<=100000;offset+=100){const rows=await domain<{account_id:number;full_name:string}[]>(`/core/users?limit=100&offset=${offset}`);rows.forEach(r=>names.set(r.account_id,r.full_name));if(rows.length<100)return names;}throw new Error("Уточните список пользователей");}
   catch(err){if((err as {status?:number}).status!==403)throw err;}return names;
 }
 export const calculationLabel=(status?:string) => ({queued:"В очереди",processing:"Проверка ответов",retrying:"Повторная проверка",ready:"Готово",failed:"Ошибка проверки"}[status||""]||"Проверка ответов");
-export async function testsSessions(id:string,p:AdminListQuery & {calculationStatus?:string}={}):Promise<AdminTestSessionsListResponse> {
-  const names=await accountNames(),rows=(await allTestsPages<OwnerSubmission>(`/tests/submissions?test_id=${id}${p.calculationStatus?`&calculation_status=${p.calculationStatus}`:""}`)).map(s=>{submissions.set(s.submission_id,s);return {sessionId:s.submission_id,attemptId:s.attempt_id,studentId:s.account_id,studentFullName:names.get(s.account_id)||`Аккаунт ${s.account_id}`,score:s.calculation_status==="ready"?s.result?.score??null:null,completedAt:s.accepted_at,calculationStatus:s.calculation_status,calculationRevision:s.calculation_revision,revision:s.revision};}).filter(s=>!p.search||s.studentFullName.toLowerCase().includes(p.search.toLowerCase()));const paging=pagination(rows.length,p);return {success:true,testId:id,sessions:rows.slice((paging.page-1)*paging.limit,paging.page*paging.limit),pagination:paging,search:p.search||""};
+type MonitoringRow = {
+  full_name: string;
+  answered_count: number;
+  total_questions: number;
+  account_id: number;
+  test_id: string;
+  revision: number;
+};
+type CompactSubmission = MonitoringRow & Pick<OwnerSubmission,
+  "attempt_id" | "submission_id" | "accepted_at" | "calculation_status" | "calculation_revision"
+> & { result: { score: number } | null };
+type CompactAttempt = MonitoringRow & Pick<OwnerAttempt,
+  "id" | "started_at" | "answer_deadline" | "server_time" | "status" | "submission_id"
+>;
+
+async function monitoringPage<T extends MonitoringRow>(
+  resource: "submissions" | "attempts",
+  id: string,
+  params: AdminListQuery & { status?: string },
+) {
+  const { page = 1, limit = 10, signal } = params;
+  const offset = (page - 1) * limit;
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100 || offset > 100000) {
+    throw new Error("Некорректная страница результатов теста");
+  }
+  const search = params.search?.trim() ?? "";
+  const query = new URLSearchParams({ view: "compact", test_id: id, limit: String(limit), offset: String(offset) });
+  if (search) query.set("search", search);
+  if (resource === "submissions" && params.calculationStatus) query.set("calculation_status", params.calculationStatus);
+  if (resource === "attempts" && params.status) query.set("status", params.status);
+  const data = await readTest<Page<T>>(`/tests/${resource}?${query}`, signal);
+  signal?.throwIfAborted();
+  if (!Array.isArray(data.items) || data.limit !== limit || data.offset !== offset ||
+      !Number.isSafeInteger(data.total) || data.total < 0 || data.items.length > limit ||
+      data.items.some(row => row.test_id !== id || !Number.isSafeInteger(row.revision) ||
+        !Number.isSafeInteger(row.answered_count) || !Number.isSafeInteger(row.total_questions))) {
+    throw new Error("Некорректный ответ страницы результатов теста");
+  }
+  const totalPages = Math.max(1, Math.ceil(data.total / limit));
+  const pagination = { page, limit, total: data.total, totalPages, hasNext: page < totalPages, hasPrev: page > 1 };
+  return { items: data.items, pagination, search };
 }
-export async function testsAttempts(id:string,p:AdminListQuery & {status?:string}={}):Promise<AdminTestAttemptsListResponse> {
-  const names=await accountNames();const rows=(await allTestsPages<OwnerAttempt>(`/tests/attempts?test_id=${id}`)).filter(a=>!p.status||p.status!=="active"||a.status==="in_progress"||a.status==="expired_pending_upload").map(a=>{attempts.set(a.id,a);return {attemptId:a.id,studentId:a.account_id,studentFullName:names.get(a.account_id)||`Аккаунт ${a.account_id}`,testId:a.test_id,status:a.status,startedAt:a.started_at,expiresAt:a.answer_deadline,remainingSeconds:Math.max(0,Math.floor((new Date(a.answer_deadline).getTime()-new Date(a.server_time).getTime())/1000)),timeExpired:a.status==="expired_pending_upload",answeredCount:a.answers.length,totalQuestions:a.question_order.length,linkedSessionId:a.submission_id,revision:a.revision};}).filter(a=>!p.search||a.studentFullName.toLowerCase().includes(p.search.toLowerCase()));const paging=pagination(rows.length,p);return {success:true,testId:id,attempts:rows.slice((paging.page-1)*paging.limit,paging.page*paging.limit),pagination:paging,search:p.search||""};
+
+export async function testsSessions(id: string, params: AdminListQuery = {}): Promise<AdminTestSessionsListResponse> {
+  const { items, pagination, search } = await monitoringPage<CompactSubmission>("submissions", id, params);
+  const sessions = items.map(s => {
+    submissionRevisions.set(s.submission_id, { attemptId: s.attempt_id, revision: s.revision });
+    return {
+      sessionId: s.submission_id, attemptId: s.attempt_id, revision: s.revision,
+      studentId: s.account_id, studentFullName: s.full_name || `Аккаунт ${s.account_id}`,
+      score: s.calculation_status === "ready" ? s.result?.score ?? null : null,
+      completedAt: s.accepted_at, answersCount: s.answered_count, totalQuestions: s.total_questions,
+      calculationStatus: s.calculation_status, calculationRevision: s.calculation_revision,
+    };
+  });
+  return { success: true, testId: id, sessions, pagination, search };
 }
-export async function testsOverview(id:string) {
-  const [stats,active]=await Promise.all([domain<{ready:number;average_score:number|null;accepted:number;queued:number;failed:number}>(`/tests/submissions/stats?test_id=${id}`),allTestsPages<OwnerAttempt>(`/tests/attempts?test_id=${id}`)]);
-  return {success:true,testId:id,testTitle:tests.get(id)?.title,analytics:{sessionsCompleted:stats.ready,averageScore:stats.average_score,attemptsInProgress:active.filter(a=>a.status==="in_progress").length,attemptsExpired:active.filter(a=>a.status==="expired_pending_upload").length,attemptsSubmitted:stats.accepted,attemptsActive:active.filter(a=>a.status!=="accepted").length,calculationsQueued:stats.queued,calculationsFailed:stats.failed}};
+
+export async function testsAttempts(id: string, params: AdminListQuery & { status?: string } = {}): Promise<AdminTestAttemptsListResponse> {
+  const { items, pagination, search } = await monitoringPage<CompactAttempt>("attempts", id, params);
+  const attempts = items.map(a => {
+    attemptRevisions.set(a.id, a.revision);
+    return {
+      attemptId: a.id, testId: a.test_id, revision: a.revision, linkedSessionId: a.submission_id,
+      studentId: a.account_id, studentFullName: a.full_name || `Аккаунт ${a.account_id}`,
+      status: a.status, timeExpired: a.status === "expired_pending_upload",
+      startedAt: a.started_at, expiresAt: a.answer_deadline,
+      remainingSeconds: Math.max(0, Math.floor((Date.parse(a.answer_deadline) - Date.parse(a.server_time)) / 1000)),
+      answeredCount: a.answered_count, totalQuestions: a.total_questions,
+    };
+  });
+  return { success: true, testId: id, attempts, pagination, search };
 }
-export async function testsAttemptDetail(id:string) {const a=await domain<OwnerAttempt>(`/tests/attempts/${id}`);attempts.set(id,a);const names=await accountNames();return {success:true,studentFullName:names.get(a.account_id)||`Аккаунт ${a.account_id}`,testTitle:tests.get(a.test_id)?.title,attempt:{...a,attemptId:id,answeredCount:a.answers.length,totalQuestions:a.question_order.length},items:a.questions.map(q=>{const answer=a.answers.find(x=>x.question_id===q.question_id);return {questionId:q.question_id,question:legacyQuestion(q) as unknown as Record<string,unknown>,studentAnswer:answer?{type:q.type,value:answer.value,selectedAnswer:q.type==="single"?answer.value:undefined,selectedAnswers:Array.isArray(answer.value)?answer.value:typeof answer.value==="string"&&q.type!=="text"?[answer.value]:[],textAnswer:q.type==="text"?answer.value:undefined}:null,answered:!!answer};})};}
-export async function testsSessionDetail(id:string) {const s=await domain<OwnerSubmission>(`/tests/submissions/${id}`);submissions.set(id,s);const names=await accountNames();return {success:true,studentFullName:names.get(s.account_id)||`Аккаунт ${s.account_id}`,session:{...s,score:s.calculation_status==="ready"?s.result?.score??null:null,completedAt:s.accepted_at,calculationStatus:s.calculation_status},stats:s.calculation_status==="ready"&&s.result?{accuracy:s.result.score,totalPoints:s.result.earned_points}:null};}
-export async function testsResetAttempt(id:string,revision?:number) {const a=attempts.get(id)||await domain<OwnerAttempt>(`/tests/attempts/${id}`);await domain(`/tests/attempts/${id}`,json("DELETE",{expected_revision:revision??a.revision}));return {success:true};}
-export async function testsResetSubmission(id:string) {const s=submissions.get(id)||await domain<OwnerSubmission>(`/tests/submissions/${id}`);return testsResetAttempt(s.attempt_id,s.revision);}
-export async function testsForceSubmit(id:string) {const s=await domain<OwnerSubmission>(`/tests/attempts/${id}/force-submit`,json("POST",{}));submissions.set(s.submission_id,s);return {success:true,sessionId:s.submission_id,message:"Сдача принята. Проверка ответов выполняется в очереди."};}
+
+export async function testsOverview(id: string, signal?: AbortSignal): Promise<AdminTestOverviewResponse> {
+  type Stats = {
+    ready: number; average_score: number | null; accepted: number; queued: number; failed: number;
+    attempts_in_progress: number; attempts_expired: number; attempts_active: number;
+  };
+  const stats = await readTest<Stats>(`/tests/submissions/stats?test_id=${encodeURIComponent(id)}`, signal);
+  return {
+    success: true, testId: id, testTitle: tests.get(id)?.title,
+    analytics: {
+      sessionsCompleted: stats.ready, averageScore: stats.average_score, attemptsSubmitted: stats.accepted,
+      attemptsInProgress: stats.attempts_in_progress, attemptsExpired: stats.attempts_expired,
+      attemptsActive: stats.attempts_active, calculationsQueued: stats.queued, calculationsFailed: stats.failed,
+    },
+  };
+}
+
+async function detailStudentName(accountId: number, row?: AdminTestStudentRef) {
+  if (row?.studentFullName && String(row.studentId) === String(accountId)) return row.studentFullName;
+  try {
+    const user = await domain<{ account_id: number; full_name: string }>(`/core/users/${accountId}`);
+    if (user.account_id === accountId && user.full_name) return user.full_name;
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    if (status !== 403 && status !== 404) throw error;
+  }
+  return `Аккаунт ${accountId}`;
+}
+
+export async function testsAttemptDetail(id: string, row?: AdminTestStudentRef) {
+  const a = await domain<OwnerAttempt>(`/tests/attempts/${id}`);
+  attemptRevisions.set(id, a.revision);
+  const studentFullName = await detailStudentName(a.account_id, row);
+  const answers = a.answers ?? [];
+  const questions = a.questions ?? [];
+  const order = a.question_order ?? [];
+  const answersByQuestion = new Map(answers.map(answer => [answer.question_id, answer]));
+  return {
+    success: true, studentFullName, testTitle: tests.get(a.test_id)?.title,
+    attempt: {
+      ...a, answers, questions, question_order: order, attemptId: id,
+      answeredCount: answers.length, totalQuestions: a.question_order?.length ?? questions.length,
+    },
+    items: questions.map(q => {
+      const answer = answersByQuestion.get(q.question_id);
+      return {
+        questionId: q.question_id, question: legacyQuestion(q) as unknown as Record<string, unknown>,
+        studentAnswer: answer ? {
+          type: q.type, value: answer.value, selectedAnswer: q.type === "single" ? answer.value : undefined,
+          selectedAnswers: Array.isArray(answer.value) ? answer.value : typeof answer.value === "string" && q.type !== "text" ? [answer.value] : [],
+          textAnswer: q.type === "text" ? answer.value : undefined,
+        } : null,
+        answered: !!answer,
+      };
+    }),
+  };
+}
+
+export async function testsSessionDetail(id: string, row?: AdminTestStudentRef) {
+  const s = await domain<OwnerSubmission>(`/tests/submissions/${id}`);
+  submissionRevisions.set(id, { attemptId: s.attempt_id, revision: s.revision });
+  const studentFullName = await detailStudentName(s.account_id, row);
+  const result = s.calculation_status === "ready" ? s.result : null;
+  return {
+    success: true, studentFullName,
+    session: { ...s, score: result?.score ?? null, completedAt: s.accepted_at, calculationStatus: s.calculation_status },
+    stats: result ? { accuracy: result.score, totalPoints: result.earned_points } : null,
+  };
+}
+
+export async function testsResetAttempt(id: string, revision?: number) {
+  const expected = revision ?? attemptRevisions.get(id) ?? (await domain<OwnerAttempt>(`/tests/attempts/${id}`)).revision;
+  await domain(`/tests/attempts/${id}`, json("DELETE", { expected_revision: expected }));
+  attemptRevisions.delete(id);
+  return { success: true };
+}
+
+export async function testsResetSubmission(id: string, row?: AdminSessionResetRef) {
+  let target = submissionRevisions.get(id);
+  if (row?.attemptId && row.revision !== undefined) {
+    target = { attemptId: row.attemptId, revision: row.revision };
+  }
+  if (!target) {
+    const s = await domain<OwnerSubmission>(`/tests/submissions/${id}`);
+    target = { attemptId: s.attempt_id, revision: s.revision };
+  }
+  const response = await testsResetAttempt(target.attemptId, row?.revision ?? target.revision);
+  submissionRevisions.delete(id);
+  return response;
+}
+export async function testsForceSubmit(id:string) {const s=await domain<OwnerSubmission>(`/tests/attempts/${id}/force-submit`,json("POST",{}));submissionRevisions.set(s.submission_id, { attemptId: s.attempt_id, revision: s.revision });return {success:true,sessionId:s.submission_id,message:"Сдача принята. Проверка ответов выполняется в очереди."};}
 export async function testsRetryCalculation(id:string,revision:number) {return domain(`/tests/submissions/${id}/retry-calculation`,json("POST",{expected_revision:revision}));}
 export async function testsCalculationHistory(id:string) {const rows=await allTestsPages<{calculation:{calculation_revision:number;score:number;earned_points:number;max_points:number;calculated_at:string}}>(`/tests/submissions/${id}/calculations`);return rows.map(r=>r.calculation);}
 export async function testsStudentSessions(accountId:number) {const rows=await allTestsPages<OwnerSubmission>(`/tests/submissions?account_id=${accountId}`);let catalog:AdminTestListItem[]=[];try{catalog=await testsCatalog();}catch(err){if((err as {status?:number}).status!==403)throw err;}return rows.map(s=>({id:s.submission_id,testId:s.test_id,testTitle:catalog.find(t=>t.id===s.test_id)?.title||`Тест ${s.test_id}`,score:s.calculation_status==="ready"?s.result?.score??null:null,completedAt:s.accepted_at,calculationStatus:s.calculation_status}));}

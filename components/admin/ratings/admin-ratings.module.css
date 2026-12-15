@@ -273,3 +273,35 @@
   color: var(--ds-text-secondary);
   font-size: 14px;
 }
+
+:global(.admin-cabinet) .catalog {gap:18px;min-width:0}
+:global(.admin-cabinet) .catalog .pageSubtitle {margin:0;line-height:1.5}
+.actions {display:flex; min-width:0; flex-wrap:wrap; align-items:center; gap:12px}
+.actions button {white-space:nowrap}
+.activeJob {width:7px; height:7px; border-radius:50%; background:var(--ds-accent)}
+:global(.admin-cabinet) .catalog .search {
+  width:100%;min-width:0;max-width:none;background:var(--admin-surface);color:var(--ds-text);padding:12px 16px;
+  border:1px solid var(--admin-line);border-radius:16px;min-height:52px;font-size:14px;
+}
+:global(.admin-cabinet) .catalog .search:focus {border-color:var(--ds-accent)}
+:global(.admin-cabinet) .catalog .results {background:none;box-shadow:none;border:0;border-radius:0;overflow-x:auto;max-width:100%}
+:global(.admin-cabinet) .catalog .results table {background:none;width:100%;min-width:800px}
+:global(.admin-cabinet) .catalog .results :is(th,td) {background:transparent;border:0;border-bottom:1px solid var(--admin-line);color:var(--ds-text);padding:13px 10px;font-size:14px}
+:global(.admin-cabinet) .catalog .results th {font-weight:400;font-size:12px;color:var(--admin-muted);letter-spacing:0;text-transform:none;background:var(--ds-bg)}
+:global(.admin-cabinet) .catalog .results td strong {font-weight:500}
+:global(.admin-cabinet) .catalog .results tbody tr:hover {background:var(--admin-hover)}
+:global(.admin-cabinet) .catalog .results button {background:var(--admin-soft);color:var(--admin-ink)}
+:global(.admin-cabinet) .catalog .results .finalScore {font-size:16px;color:var(--admin-violet)}
+:global(.admin-cabinet) .catalog .jobCard {box-shadow:none;border:0;border-bottom:1px solid var(--admin-line);border-radius:0;background:transparent}
+:global(html.dark .admin-cabinet) :is(.place1,.place3) {color:#ffc47e}
+:global(html.dark .admin-cabinet) .place2 {color:#d8d3e7}
+:global(html.dark .admin-cabinet) .statusCompleted {color:#86efac}
+:global(html.dark .admin-cabinet) .statusQueued {color:#93c5fd}
+@media(max-width:700px) {
+  .actions {gap:4px}
+  :global(.admin-cabinet) .catalog .search {font-size:16px}
+  :global(.admin-cabinet) .catalog header :global(.ds-btn) {font-size:13px;min-height:40px;padding:0 10px}
+}
+@media(max-width:365px) {
+  :global(.admin-cabinet) .catalog .actions :global(.ds-btn) {gap:4px;padding-inline:5px}
+}

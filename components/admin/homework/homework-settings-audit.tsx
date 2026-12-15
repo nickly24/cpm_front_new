@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { HomeworkTypes } from "./homework-types";
 import { useContextGuard } from "@/lib/bff/use-context-guard";
 import { useRatingResource } from "@/lib/ratings/use-rating-resource";
 import { getHomeworkAudit, getHomeworkSettings, homeworkAuditAction, homeworkSettingsAccess, homeworkSettingsError, pendingHomeworkSettings, reconcileHomeworkSettings, sameHomeworkSettings, saveHomeworkSettings, validateHomeworkSettings, type HomeworkSettings } from "@/lib/bff/homework-settings-audit";
@@ -22,32 +24,58 @@ const draftFrom = (value: HomeworkSettings): SettingsDraft => Object.fromEntries
 const draftSettings = (value: SettingsDraft) => validateHomeworkSettings(Object.fromEntries(fields.map(field => [field.key, value[field.key].trim() ? Number(value[field.key]) : NaN])));
 function pending() { try { return Boolean(pendingHomeworkSettings()); } catch { return false; } }
 
-export function HomeworkSettingsAudit({ panel, onBack, backLabel = "К заданиям" }: { panel: "settings" | "audit"; onBack: () => void; backLabel?: string }) {
+export function HomeworkSettingsAudit({ panel, onBack, backLabel = "К заданиям", manageTypes = false }: {
+  panel: "settings" | "audit"; onBack: () => void; backLabel?: string; manageTypes?: boolean;
+}) {
   const { user } = useAuth();
   const access = homeworkSettingsAccess(user);
+  const [typeBusy, setTypeBusy] = useState(false);
+  const [typeDirty, setTypeDirty] = useState(false);
+  const back = () => {
+    if (!typeBusy && (!typeDirty || window.confirm("Отменить несохранённые изменения типа работы?"))) onBack();
+  };
   const key = `${user?.account_id}:${user?.organization_id}:${user?.division_id}:${user?.context_revision}`;
   const division = user?.organizations?.find(org => org.id === user.organization_id)?.divisions.find(item => item.id === user.division_id)?.name;
-  if (!user?.division_id || !(panel === "settings" ? access.readSettings : access.readAudit)) return <section className={styles.page}><h1>Раздел недоступен</h1><p>Недостаточно прав в выбранном кабинете.</p><Button variant="secondary" onClick={onBack}>{backLabel}</Button></section>;
-  return <section className={styles.page} key={key}>
+  if (!user?.division_id || !(panel === "settings" ? access.readSettings || manageTypes : access.readAudit)) return <section className={styles.page}><h1>Раздел недоступен</h1><p>Недостаточно прав в выбранном кабинете.</p><Button variant="secondary" onClick={onBack}>{backLabel}</Button></section>;
+  return <section className={panel === "settings" ? `${styles.page} ${styles.settingsPage}` : styles.page} key={key}>
     <header><h1>{panel === "settings" ? "Настройки домашних работ" : "Аудит домашних работ"}</h1><p>Подразделение: {division ?? `№ ${user.division_id}`}</p></header>
-    {panel === "settings" ? <SettingsPanel scopeKey={key} editable={access.writeSettings} onBack={onBack} backLabel={backLabel} /> : <AuditPanel scopeKey={key} onBack={onBack} backLabel={backLabel} />}
+    {panel === "settings" ? <>
+      {manageTypes && <HomeworkTypes busy={typeBusy} setBusy={setTypeBusy} setDirty={setTypeDirty} />}
+      {access.readSettings
+        ? <SettingsPanel scopeKey={key} editable={access.writeSettings} onBack={back} backLabel={backLabel} typeBusy={typeBusy} />
+        : <SettingsControls onBack={back} backLabel={backLabel} disabled={typeBusy} />}
+    </> : <AuditPanel scopeKey={key} onBack={onBack} backLabel={backLabel} />}
   </section>;
 }
 
-function SettingsPanel({ scopeKey, editable, onBack, backLabel }: { scopeKey: string; editable: boolean; onBack: () => void; backLabel: string }) {
+function SettingsControls({ onBack, backLabel, disabled, children }: {
+  onBack: () => void; backLabel: string; disabled: boolean; children?: ReactNode;
+}) {
+  return <>
+    <Button className={styles.back} variant="secondary" onClick={onBack} disabled={disabled}>
+      <ArrowLeft size={17} aria-hidden /> {backLabel}
+    </Button>
+    {children && <section className={styles.uploadSettings}>
+      <h2>Загрузка и обработка файлов</h2>
+      {children}
+    </section>}
+  </>;
+}
+
+function SettingsPanel({ scopeKey, editable, onBack, backLabel, typeBusy }: { scopeKey: string; editable: boolean; onBack: () => void; backLabel: string; typeBusy: boolean }) {
   const load = useCallback(async (signal: AbortSignal) => pendingHomeworkSettings() ? reconcileHomeworkSettings(signal) : { current: await getHomeworkSettings(signal), applied: null }, []);
   const resource = useRatingResource(scopeKey, load);
   const unresolved = pending();
   useContextGuard(unresolved);
-  if (!resource.data) return <>
-    <div className={styles.actions}><Button variant="secondary" onClick={onBack} disabled={unresolved}>{backLabel}</Button><Button variant="secondary" onClick={resource.reload} disabled={resource.loading}>Повторить загрузку</Button></div>
+  if (!resource.data) return <SettingsControls onBack={onBack} backLabel={backLabel} disabled={unresolved || typeBusy}>
+    <div className={styles.actions}><Button variant="secondary" onClick={resource.reload} disabled={resource.loading}>Повторить загрузку</Button></div>
     {resource.loading ? <p role="status">Загрузка настроек…</p> : null}
     {resource.error ? <p role="alert">{homeworkSettingsError(resource.error)}</p> : null}
-  </>;
-  return <SettingsEditor key={scopeKey} initial={resource.data.current} applied={resource.data.applied} editable={editable} onBack={onBack} backLabel={backLabel} />;
+  </SettingsControls>;
+  return <SettingsEditor key={scopeKey} initial={resource.data.current} applied={resource.data.applied} editable={editable} onBack={onBack} backLabel={backLabel} typeBusy={typeBusy} />;
 }
 
-function SettingsEditor({ initial, applied, editable, onBack, backLabel }: { initial: HomeworkSettings; applied: boolean | null; editable: boolean; onBack: () => void; backLabel: string }) {
+function SettingsEditor({ initial, applied, editable, onBack, backLabel, typeBusy }: { initial: HomeworkSettings; applied: boolean | null; editable: boolean; onBack: () => void; backLabel: string; typeBusy: boolean }) {
   const [baseline, setBaseline] = useState(initial);
   const [draft, setDraft] = useState(() => draftFrom(initial));
   const [busy, setBusy] = useState(false);
@@ -79,8 +107,8 @@ function SettingsEditor({ initial, applied, editable, onBack, backLabel }: { ini
     } catch (error) { setFailure(homeworkSettingsError(error)); setUnknown(pending()); }
     finally { setBusy(false); }
   };
-  return <>
-    <div className={styles.actions}><Button variant="secondary" onClick={back} disabled={busy || unknown}>{backLabel}</Button><Button variant="secondary" onClick={() => void refresh()} disabled={busy}>{unknown ? "Проверить сохранение на сервере" : "Обновить с сервера"}</Button></div>
+  return <SettingsControls onBack={back} backLabel={backLabel} disabled={busy || unknown || typeBusy}>
+    <div className={styles.actions}><Button variant="secondary" onClick={() => void refresh()} disabled={busy}>{unknown ? "Проверить сохранение на сервере" : "Обновить с сервера"}</Button></div>
     {!editable ? <p className={styles.note}>Режим просмотра. Настройки изменяет администратор организации.</p> : null}
     <p className={styles.note}>Лимиты применяются к новым загрузкам в этом подразделении.</p>
     {unknown ? <p role="alert">Исход сохранения неизвестен. Новое сохранение доступно после проверки текущих настроек на сервере.</p> : null}
@@ -93,7 +121,7 @@ function SettingsEditor({ initial, applied, editable, onBack, backLabel }: { ini
       </label>)}</div>
       {editable ? <div className={styles.actions}><Button type="submit" disabled={busy || unknown || !dirty}>{busy ? "Сохранение…" : "Сохранить настройки"}</Button><Button type="button" variant="ghost" disabled={busy || unknown || !dirty} onClick={() => { setDraft(draftFrom(baseline)); setFailure(""); }}>Отменить изменения</Button></div> : null}
     </form>
-  </>;
+  </SettingsControls>;
 }
 
 function AuditPanel({ scopeKey, onBack, backLabel }: { scopeKey: string; onBack: () => void; backLabel: string }) {

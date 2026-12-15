@@ -28,12 +28,12 @@ describe("ratings API mode boundary",()=>{
   expect(domainMock.mock.calls.map(c=>c[0])).toEqual([`/ratings/accounts/9?version=${id}`,`/ratings/jobs/${id}`]);
  });
  it("keeps never-calculated reports empty with null period",async()=>{
-  domainMock.mockResolvedValue({period:null,students:[],freshness:{is_stale:true,reason:"never_calculated"}});
+  domainMock.mockResolvedValue({publication:null,students:[],columns:{homework:[],tests:[],exams:[]}});
   expect(await fetchRatingsReport()).toMatchObject({status:true,period:null,students:[],columns:[],values:[],ratingFreshness:{reason:"never_calculated"}});
  });
  it("preserves a selected version in report query without org/division override",async()=>{
-  domainMock.mockResolvedValue({period:{date_from:"2026-01-01",date_to:"2026-12-31"},students:[row],freshness:{is_stale:false,reason:"",version_id:id}});
-  await fetchRatingsReport(id);expect(domainMock.mock.calls[0][0]).toBe(`/ratings/report?version=${id}`);expect(legacyMock).not.toHaveBeenCalled();
+  domainMock.mockResolvedValue({publication:{...job,version_id:id},students:[row],columns:{homework:[],tests:[],exams:[]}});
+  expect(await fetchRatingsReport(id)).toMatchObject({status:true,versionId:id,revision:4,students:[{student_id:9}]});expect(domainMock.mock.calls[0][0]).toBe(`/ratings/report?view=compact&version=${id}`);expect(legacyMock).not.toHaveBeenCalled();
  });
  it("does not fall back after a BFF authorization failure",async()=>{
   domainMock.mockRejectedValue(Object.assign(new Error("forbidden"),{status:403,code:"forbidden"}));

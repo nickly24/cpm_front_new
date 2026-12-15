@@ -5,6 +5,8 @@ import type {
   AdminAttemptDetailResponse,
   AdminListQuery,
   AdminSessionDetailResponse,
+  AdminSessionResetRef,
+  AdminTestStudentRef,
   AdminTestAttemptsListResponse,
   AdminTestOverviewResponse,
   AdminTestSessionsListResponse,
@@ -26,9 +28,10 @@ function buildQuery(
 
 export async function fetchAdminTestOverview(
   testId: string,
+  signal?: AbortSignal,
 ): Promise<AdminTestOverviewResponse> {
-  if(BFF_DEV)return bffTests.testsOverview(testId);
-  return apiRequest<AdminTestOverviewResponse>(`/test/${testId}/overview`);
+  if (BFF_DEV) return bffTests.testsOverview(testId, signal);
+  return apiRequest<AdminTestOverviewResponse>(`/test/${testId}/overview`, { signal });
 }
 
 export async function fetchAdminTestSessions(
@@ -38,6 +41,7 @@ export async function fetchAdminTestSessions(
   if(BFF_DEV)return bffTests.testsSessions(testId,params);
   return apiRequest<AdminTestSessionsListResponse>(
     `/test/${testId}/sessions${buildQuery(params)}`,
+    { signal: params.signal },
   );
 }
 
@@ -48,13 +52,15 @@ export async function fetchAdminTestAttempts(
   if(BFF_DEV)return bffTests.testsAttempts(testId,params);
   return apiRequest<AdminTestAttemptsListResponse>(
     `/test/${testId}/attempts${buildQuery({ ...params, status: params.status ?? "active" })}`,
+    { signal: params.signal },
   );
 }
 
 export async function fetchAdminSessionDetail(
   sessionId: string,
+  row?: AdminTestStudentRef,
 ): Promise<AdminSessionDetailResponse> {
-  if(BFF_DEV)return bffTests.testsSessionDetail(sessionId);
+  if (BFF_DEV) return bffTests.testsSessionDetail(sessionId, row);
   return apiRequest<AdminSessionDetailResponse>(
     `/test-session/${sessionId}/admin`,
   );
@@ -62,8 +68,9 @@ export async function fetchAdminSessionDetail(
 
 export async function fetchAdminAttemptDetail(
   attemptId: string,
+  row?: AdminTestStudentRef,
 ): Promise<AdminAttemptDetailResponse> {
-  if(BFF_DEV)return bffTests.testsAttemptDetail(attemptId);
+  if (BFF_DEV) return bffTests.testsAttemptDetail(attemptId, row);
   return apiRequest<AdminAttemptDetailResponse>(
     `/test-attempt/${attemptId}/admin`,
   );
@@ -71,15 +78,17 @@ export async function fetchAdminAttemptDetail(
 
 export async function deleteAdminSession(
   sessionId: string,
+  row?: AdminSessionResetRef,
 ): Promise<{ success: boolean; message?: string }> {
-  if(BFF_DEV)return bffTests.testsResetSubmission(sessionId);
+  if (BFF_DEV) return bffTests.testsResetSubmission(sessionId, row);
   return apiRequest(`/test-session/${sessionId}`, { method: "DELETE" });
 }
 
 export async function deleteAdminAttempt(
   attemptId: string,
+  revision?: number,
 ): Promise<{ success: boolean; message?: string }> {
-  if(BFF_DEV)return bffTests.testsResetAttempt(attemptId);
+  if (BFF_DEV) return bffTests.testsResetAttempt(attemptId, revision);
   return apiRequest(`/test-attempt/${attemptId}`, { method: "DELETE" });
 }
 

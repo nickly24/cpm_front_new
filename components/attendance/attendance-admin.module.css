@@ -26,3 +26,45 @@
 /* Keep the grid under the pointer stationary while brush commands complete. */
 .statusRow{min-height:28px;box-sizing:border-box;flex-shrink:0}.statusRow:empty{display:flex}
 .queue{position:absolute;right:16px;bottom:16px;z-index:80;border:1px solid var(--ds-border);border-radius:12px;box-shadow:0 6px 24px #1118271a;max-width:calc(100% - 32px);box-sizing:border-box}
+
+/* Visual changes apply only to the admin journal. Keep the report's grid and brush geometry. */
+:global(.admin-cabinet[data-admin-section="attendance"]) .page {
+  --text-primary:var(--ds-text); --text-secondary:var(--admin-muted);
+  --surface:var(--admin-surface); --surface-secondary:var(--ds-surface-muted);
+  --border-color:var(--admin-line);
+  width:100%; min-width:0; padding:0; gap:18px; grid-template-columns:minmax(0,1fr);
+}
+:global(.admin-cabinet) .page > header { gap:12px; }
+:global(.admin-cabinet) .page .heading { min-width:0; }
+:global(.admin-cabinet) .page .subtitle {margin:0;font-size:14px}
+:global(.admin-cabinet) .page button:not(:disabled) { font-weight:500; }
+:global(.admin-cabinet) .page > .filters {
+  display:flex; align-items:center; gap:12px; background:transparent; padding:0;
+  border:none; border-radius:0; margin:0; min-width:0;
+}
+:global(.admin-cabinet) .page > .filters label {
+  gap:1px; min-width:0; padding:8px 14px; border:1px solid var(--admin-line); border-radius:16px;
+  background:var(--admin-surface); color:var(--admin-muted); font-size:11px; font-weight:400;
+}
+:global(.admin-cabinet) .page .filters label:focus-within {border-color:var(--ds-accent)}
+:global(.admin-cabinet) .page .filters label :is(select,input) {
+  padding:0; min-height:23px; width:100%; outline:none; border:0; border-radius:0;
+  color:var(--ds-text); font-size:14px; font-weight:400; background:var(--admin-surface);
+}
+:global(.admin-cabinet) .page .filters button {min-height:42px;border-radius:13px}
+:global(.admin-cabinet) .page > .filters + .filters {margin-top:-4px}
+:global(.admin-cabinet) .page > header .primary {box-shadow:none;border-radius:14px}
+:global(.admin-cabinet) .page h2 {font-size:19px;font-weight:500}
+:global(.admin-cabinet) .page table tbody tr:hover {background:var(--admin-hover)}
+:global(.admin-cabinet) .page > [class*="panel"] {background:transparent;padding:17px 0;border-width:1px 0 0;border-radius:0}
+:global(.admin-cabinet) .page > [class*="panel"] [class*="event"]:not([class*="Header"]) {background:var(--admin-surface);border-radius:12px}
+@media(max-width:700px) {
+  :global(.admin-cabinet) .page {gap:15px}
+  :global(.admin-cabinet) .page .headingIcon {display:none}
+  :global(.admin-cabinet) .page h1 {font-size:23px;font-weight:700}
+  :global(.admin-cabinet) .page .subtitle {margin-top:6px}
+  :global(.admin-cabinet) .page .filters {gap:9px}
+  :global(.admin-cabinet) .page .filters label {flex-basis:135px;padding:7px 10px}
+  :global(.admin-cabinet) .page .filters label:first-child {flex-basis:100%}
+  :global(.admin-cabinet) .page .filters label :is(select,input) {font-size:13px}
+}

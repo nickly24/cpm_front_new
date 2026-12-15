@@ -35,3 +35,27 @@
 .fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 500; }
 .footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 22px; }
 @media (max-width: 700px) { .page { padding: 16px; } .header, .card, .toolbar { align-items: flex-start; flex-direction: column; } .overlay { padding: 10px; } .dialog { padding: 16px; } .tabs button { padding: 10px 12px; } .search { min-width: 0; width: 100%; } .table th, .table td { padding: 12px; } }
+
+:global(.admin-cabinet) .page > .card {
+  border: 0;
+  border-bottom: 1px solid var(--admin-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 15px 0 24px;
+}
+:global(.admin-cabinet) .header h1 { font-weight: 700; font-size: 23px; }
+:global(.admin-cabinet) .toolbar { align-items: center; gap: 14px; }
+:global(.admin-cabinet) .toolbar .search { flex: 1 1 320px; }
+:global(.admin-cabinet) .toolbar .meta { flex: 1 1 50%; }
+:global(.admin-cabinet) .enabled,
+:global(.admin-cabinet) .success {
+  background: color-mix(in srgb,#29b886 13%, transparent);
+  color: color-mix(in srgb,#29b886 60%, var(--ds-text));
+}
+:global(.admin-cabinet) .meta { color: var(--admin-muted); line-height: 1.5; }
+@media (max-width: 700px) {
+  :global(.admin-cabinet) .toolbar .search,
+  :global(.admin-cabinet) .toolbar .meta { flex: 0 1 auto; width: 100%; }
+  :global(.admin-cabinet) .toolbar { align-items: flex-start; }
+  :global(.admin-cabinet) .actions { max-width: 100%; }
+}

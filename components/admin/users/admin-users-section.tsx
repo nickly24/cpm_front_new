@@ -11,11 +11,10 @@ import { BFF_DEV } from "@/lib/config";
 import { coreCan } from "@/lib/bff/core-admin";
 import { useAuth } from "@/contexts/AuthContext";
 
-const TABS: { id: AdminUsersTab; label: string; hint: string }[] = [
+const TABS: { id: AdminUsersTab; label: string; hint?: string }[] = [
   {
     id: "students",
     label: "Ученики",
-    hint: "Ученики, группы и распределение по подразделениям. Один ученик может участвовать в нескольких.",
   },
   {
     id: "groups",
@@ -41,14 +40,15 @@ export function AdminUsersSection() {
       <header className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>Пользователи</h1>
-          <p className={userStyles.hint}>{active?.hint}</p>
+          {active?.hint && <p className={userStyles.hint}>{active.hint}</p>}
         </div>
       </header>
 
-      <div className={userStyles.sectionTabs}>
+      <div className={`${userStyles.sectionTabs} admin-directory-tabs`}>
         {available.map((item) => (
           <button
             key={item.id}
+            aria-pressed={activeTab === item.id}
             type="button"
             className={`${styles.directionTab} ${activeTab === item.id ? styles.directionTabActive : ""}`}
             onClick={() => setTab(item.id)}

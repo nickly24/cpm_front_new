@@ -636,3 +636,73 @@
 .panel details summary { cursor: pointer; color: var(--ds-accent); font-weight: 500; }
 .panel details[open] summary { margin-bottom: 12px; }
 @media (max-width: 700px) { .currentQuestion { font-size: 16px; } }
+
+/* Only administrators see the catalogue rows and coral controls. */
+:global(.admin-cabinet[data-admin-section="exams"]) .page { gap:18px; }
+:global(.admin-cabinet) .header .subtitle { font-size:14px; margin:0; color:var(--admin-muted); }
+:global(.admin-cabinet) .button { border-radius:14px; font-weight:500; }
+:global(.admin-cabinet) .button.primary { background:var(--ds-accent); color:white; border-color:transparent; }
+:global(.admin-cabinet) .button.primary:hover:not(:disabled) { background:var(--ds-accent-hover); border-color:transparent; }
+:global(.admin-cabinet) .tabs { gap:24px; padding:0; border:0; border-bottom:1px solid var(--admin-line); border-radius:0; background:none; }
+:global(.admin-cabinet) .tabs .button {
+  min-height:48px; border:0; border-bottom:3px solid transparent; padding:10px 0 14px;
+  border-radius:0; font-size:15px; font-weight:400; background:none;
+}
+:global(.admin-cabinet) .tabs .button:hover:not(:disabled) { color:var(--admin-ink); background:none; }
+:global(.admin-cabinet) .tabs .button.selected { border-color:var(--ds-accent); color:var(--ds-text); font-weight:500; box-shadow:none; }
+:global(.admin-cabinet) .page > .toolbar { border:0; padding:0; align-items:center; background:none; }
+:global(.admin-cabinet) .page > .toolbar > .label {
+  display:flex; gap:1px; padding:8px 15px; border:1px solid var(--ds-border); border-radius:16px;
+  font-size:11px; font-weight:400; color:var(--admin-muted); max-width:none; background:var(--admin-surface);
+}
+:global(.admin-cabinet) .page > .toolbar > .label:focus-within { border-color:var(--ds-accent); }
+:global(.admin-cabinet) .page > .toolbar > .label .input { min-height:22px; border:0; padding:0; font-size:14px; outline:none; }
+:global(.admin-cabinet) .toolbar button[aria-haspopup="dialog"] { border-radius:14px; }
+:global(.admin-cabinet) .toolbar .button[type="submit"] { border-color:transparent; background:var(--admin-soft); color:var(--admin-ink); }
+:global(.admin-cabinet) .panel { border-radius:20px; }
+:global(.admin-cabinet) .dialog { border-radius:24px; }
+:global(.admin-cabinet) :is(.input,.textarea,.select) { border-radius:13px; }
+:global(.admin-cabinet) .empty { border:0; background:none; color:var(--admin-muted); }
+:global(.admin-cabinet) .table th { background:var(--admin-surface); font-weight:500; color:var(--admin-muted); }
+:global(.admin-cabinet) .examCatalog { display:flex; flex-direction:column; container-type:inline-size; }
+:global(.admin-cabinet) .examCatalog:not(:empty) { border-top:1px solid var(--admin-line); }
+:global(.admin-cabinet) .examCard {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(155px,20%) minmax(150px,19%) auto;
+  grid-template-areas:"subject type tags action" "name date tags action";
+  border:0; border-bottom:1px solid var(--admin-line); border-radius:0;
+  padding:22px 12px; gap:8px 18px; background:none; align-items:center;
+}
+:global(.admin-cabinet) .examCard:hover { background:var(--admin-hover); }
+:global(.admin-cabinet) .examDirection { grid-area:subject; color:var(--admin-violet); font-size:13px; overflow-wrap:anywhere; }
+:global(.admin-cabinet) .examDirection svg { vertical-align:-2px; display:inline; margin-right:4px; }
+:global(.admin-cabinet) .examCard h2 { grid-area:name; font-size:16px; font-weight:500; }
+:global(.admin-cabinet) .examCard > .badge { grid-area:type; font-size:13px; font-weight:400; padding:0; background:none; }
+:global(.admin-cabinet) .examCard > .muted { grid-area:date; font-size:13px; overflow-wrap:anywhere; }
+:global(.admin-cabinet) .cardTags { grid-area:tags; gap:4px; }
+:global(.admin-cabinet) .cardTags .badge { padding:4px 9px; border-radius:10px; font-size:12px; font-weight:400; background:var(--admin-soft); color:var(--admin-ink); }
+:global(.admin-cabinet) .examCard .cardAction { grid-area:action; width:fit-content; margin:0; min-height:40px; font-size:13px; color:var(--admin-ink); background:var(--admin-soft); }
+:global(.admin-cabinet) .examCard .cardAction:hover:not(:disabled) { background:var(--ds-accent-hover); color:white; }
+:global(.admin-cabinet) :is(.warning,.success,.error) { border-radius:14px; }
+:global(html.dark .admin-cabinet) .warning { background:#efb35d19; border-color:#e7ad5126; color:#ffd396; }
+:global(html.dark .admin-cabinet) .error { background:#ea6c7017; border-color:#f0848435; color:#ffaaaa; }
+:global(html.dark .admin-cabinet) .success { background:#63d0a91a; border-color:#54caa930; color:#9cdabb; }
+:global(html.dark .admin-cabinet) :is(.danger,.dangerText) { color:#ff9595; }
+@container (max-width:800px) {
+  :global(.admin-cabinet) .examCard {
+    grid-template-columns:minmax(0,1fr) auto; padding-inline:2px;
+    grid-template-areas:"subject subject" "name name" "type date" "tags action";
+  }
+}
+@container (max-width:450px) {
+  :global(.admin-cabinet) .examCard {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"subject" "name" "type" "date" "tags" "action";
+  }
+}
+@media (max-width:700px) {
+  :global(.admin-cabinet) .tabs { gap:18px; }
+  :global(.admin-cabinet) .tabs .button { font-size:13px; }
+  :global(.admin-cabinet) .page > .toolbar { gap:8px; }
+  :global(.admin-cabinet) .page > .toolbar > .label { flex-basis:100%; }
+  :global(.admin-cabinet) .page > .toolbar :is(.button,button[aria-haspopup="dialog"]) { padding-inline:10px; font-size:13px; }
+}

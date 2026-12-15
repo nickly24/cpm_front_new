@@ -45,6 +45,11 @@ export async function legacyHomework(path: string, options: RequestInit = {}): P
   const url = new URL(path, "http://local"), p = url.pathname, q = url.searchParams;
   const body: Row = options.body ? JSON.parse(String(options.body)) : {};
   const method = options.method || "GET";
+  if (p === "/api/get-homeworks" && q.get("view") === "admin") {
+    const data = await hw(`assignments?${q}`, { signal: options.signal });
+    if (!data.pagination || !Array.isArray(data.items)) throw new Error("Не удалось получить страницу заданий.");
+    return { status: true, res: data.items.map(assignment), pagination: data.pagination };
+  }
   if (p === "/api/get-homeworks") return paginate((await list(q)).map(assignment), q);
   if (p === "/api/homeworks/student-with-sessions") {
     const query = new URLSearchParams({ page: q.get("page") || "1", limit: q.get("limit") || "12", status: q.get("status") || "all" });
@@ -68,13 +73,49 @@ export async function legacyHomework(path: string, options: RequestInit = {}): P
     const id = match[1];
     if (method === "DELETE") { const data = await hw(`assignments/${id}`, write("DELETE")); return { homeworkId: data.id, message: "Удалено" }; }
     if (!match[2]) return assignment(await hw(`assignments/${id}`));
-    const students = await allPages(`/assignments/${id}/students?${new URLSearchParams({search:q.get("search") || "", status:q.get("status") || "all"})}`);
     if (match[2] === "overview") {
-      const h = assignment(await hw(`assignments/${id}`)); const done = students.filter(s => s.workspace.legacy_result?.status === 1);
-      const overdue = students.filter(s => s.workspace.legacy_result?.status !== 1 && (h.deadline || "9999") < new Date().toLocaleDateString("sv-SE", {timeZone:"Europe/Moscow"})).length;
-      return {homework:h,analytics:{totalStudents:students.length,submitted:done.length,inProgress:students.length-done.length-overdue,overdue,averageScore:done.length ? done.reduce((n,s)=>n+s.workspace.legacy_result.result,0)/done.length : null}};
+      const { homework, analytics } = await hw(`assignments/${id}/students?view=summary`, { signal: options.signal });
+      if (homework?.id !== Number(id) || !analytics) throw new Error("Не удалось получить сводку задания.");
+      return {
+        homework: assignment(homework),
+        analytics: {
+          totalStudents: analytics.total_students,
+          submitted: analytics.submitted,
+          inProgress: analytics.in_progress,
+          overdue: analytics.overdue,
+          averageScore: analytics.average_score,
+        },
+      };
     }
-    return paginate(students.map(s => ({student_id:s.account_id,student_name:s.full_name,group_name:s.group_name ?? null,session_id:s.workspace.legacy_result?.id,status:s.workspace.legacy_result?.status ?? 0,result:s.workspace.legacy_result?.result ?? null,date_pass:s.workspace.legacy_result?.date_pass,status_text:label(s.workspace),days_overdue:late(s.workspace.homework.deadline,s.workspace.legacy_result?.date_pass)})),q);
+    const page = Number(q.get("page") || 1);
+    const limit = Number(q.get("limit") || 10);
+    const offset = (page - 1) * limit;
+    const query = new URLSearchParams({ view: "compact", limit: String(limit), offset: String(offset) });
+    for (const key of ["search", "status", "group_id"]) if (q.get(key)) query.set(key, q.get(key)!);
+    const data = await hw(`assignments/${id}/students?${query}`, { signal: options.signal });
+    if (data.offset !== offset || data.limit !== limit || !Number.isInteger(data.total) || !Array.isArray(data.items)) {
+      throw new Error("Не удалось получить страницу студентов.");
+    }
+    return {
+      status: true,
+      res: data.items.map((s: Row) => ({
+        student_id: s.account_id,
+        student_name: s.full_name,
+        group_name: s.group_name ?? null,
+        session_id: s.legacy_result?.id,
+        status: s.legacy_result?.status ?? 0,
+        result: s.legacy_result?.result ?? null,
+        date_pass: s.legacy_result?.date_pass,
+        status_text: label({ submission: { state: s.submission_state }, legacy_result: s.legacy_result }),
+        days_overdue: late(data.deadline, s.legacy_result?.date_pass),
+      })),
+      pagination: {
+        current_page: page,
+        total_pages: Math.max(1, Math.ceil(data.total / limit)),
+        total_items: data.total,
+        items_per_page: limit,
+      },
+    };
   }
   if (p === "/api/student-group-filter") {
     const rows = await (await import("./core-admin")).coreGroupMembers(Number(body.id));

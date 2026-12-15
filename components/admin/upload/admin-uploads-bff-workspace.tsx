@@ -219,14 +219,14 @@ function Workspace() {
   }); };
 
   return <div className={s.page}>
-    <header className={s.pageHeader}><div><h1 className={s.pageTitle}>Загрузка</h1><p className={s.hint}>{scopeName?.name ?? `Организация ${user?.organization_id}`} · {divisionName ?? `Подразделение ${user?.division_id}`}. Журнал показывает ваши загрузки в этом кабинете.</p></div><Button variant="secondary" disabled={busy || dirty} onClick={() => { void refresh(); }}>Обновить</Button></header>
+    <header className={s.pageHeader}><div><p className={s.hint}>{scopeName?.name ?? `Организация ${user?.organization_id}`} · {divisionName ?? `Подразделение ${user?.division_id}`}. Журнал показывает ваши загрузки в этом кабинете.</p></div><Button variant="secondary" disabled={busy || dirty} onClick={() => { void refresh(); }}>Обновить</Button></header>
     {error && <div className={s.errorList} role="alert">{error}</div>}
     {journal.error && <div className={s.errorList} role="alert">{journal.error}</div>}
     {pending && <div className={s.notice}><strong>Исход предыдущей команды требует проверки</strong><p>Команда сохранена для исходного кабинета. Новый импорт не будет отправлен автоматически. Неизвестный исход нельзя снять вручную.</p><div className={s.actions}><Button disabled={busy || !!intent} onClick={() => { void perform(async () => { const result = await recoverUploadCommand(); if (result.session) setSession(result.session); if (result.job) showJob(result.job); await refresh(); }); }}>Проверить исход</Button></div></div>}
     {intent && <UploadBackgroundConfirmation intent={intent} busy={busy} onConfirm={confirmIntent} onCancel={() => setIntent(null)} />}
     {loading && <LoadingState label="Загружаем доступные форматы и журнал" />}
     {catalog && <>
-      <nav className={s.sectionTabs} aria-label="Загрузки"><Button variant={tab === "new" ? "primary" : "ghost"} disabled={dirty || !!intent} onClick={() => setTab("new")}>Новая загрузка</Button><Button variant={tab === "journal" ? "primary" : "ghost"} disabled={dirty || !!intent} onClick={() => setTab("journal")}>Журнал</Button></nav>
+      <nav className={`${s.sectionTabs} admin-directory-tabs`} aria-label="Загрузки"><Button aria-pressed={tab === "new"} variant={tab === "new" ? "primary" : "ghost"} disabled={dirty || !!intent} onClick={() => setTab("new")}>Новая загрузка</Button><Button aria-pressed={tab === "journal"} variant={tab === "journal" ? "primary" : "ghost"} disabled={dirty || !!intent} onClick={() => setTab("journal")}>Журнал</Button></nav>
       {tab === "new" && (session ? <section className={s.previewWrap}>
         <div className={s.previewHeader}><div><h2>Предпросмотр загрузки</h2><p>{uploadLabels[session.type] ?? session.type} · {uploadStates[session.state] ?? session.state}</p><p className={s.hint}>Организация {scopeName?.name ?? session.organization_id} · подразделение {scopeName?.divisions.find(division => division.id === session.division_id)?.name ?? session.division_id} · срок {new Date(session.expires_at).toLocaleString("ru-RU")}</p></div><Button variant="ghost" disabled={disabled} onClick={close}>Закрыть предпросмотр</Button></div>
         <UploadPreview key={`${session.id}:${session.revision}`} session={session} editable={!!selectedType?.edit && session.state === "preview" && !disabled} busy={busy || !!intent} onDirty={setDirty} onSave={async (payload: Record<string, unknown>) => {
@@ -306,4 +306,15 @@ export function AdminUploadsBffWorkspace() {
 return <UploadModes key={`${user.account_id}:${user.organization_id}:${user.division_id}`} />;
 }
 
-function UploadModes(){const {user}=useAuth();const [other,setOther]=useState(!user?.organization_admin);return <><div className={s.actions}>{user?.organization_admin&&<Button variant={other?"secondary":"primary"} onClick={()=>setOther(false)}>Ученики · Excel</Button>}<Button variant={other?"primary":"secondary"} onClick={()=>setOther(true)}>Другие загрузки и журнал</Button></div>{other?<Workspace/>:<StudentImport/>}</>;}
+function UploadModes() {
+  const { user } = useAuth();
+  const [other, setOther] = useState(!user?.organization_admin);
+  return <>
+    <h1 className={s.pageTitle}>Загрузка</h1>
+    <div className="admin-directory-tabs" role="group" aria-label="Раздел загрузок">
+      {user?.organization_admin && <Button aria-pressed={!other} variant={other ? "secondary" : "primary"} onClick={() => setOther(false)}>Ученики · Excel</Button>}
+      <Button aria-pressed={other} variant={other ? "primary" : "secondary"} onClick={() => setOther(true)}>Другие загрузки и журнал</Button>
+    </div>
+    {other ? <Workspace /> : <StudentImport />}
+  </>;
+}

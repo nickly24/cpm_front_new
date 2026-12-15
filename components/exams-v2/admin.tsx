@@ -1,6 +1,7 @@
 "use client";
 
 import { BFF_DEV } from "@/lib/config";
+import { ArrowUpRight, BookOpen, Plus } from "lucide-react";
 import { ExamSharing } from "./admin-sharing";
 import { FilterPopover } from "@/components/ui/filter-popover";
 import { useEffect, useState } from "react";
@@ -568,7 +569,7 @@ export function AdminExams({
     <div className={s.page}>
       <div className={s.header}>
         <div>
-          <h1>Экзамены</h1>
+          <h1 className={s.catalogTitle}>Экзамены</h1>
           <p className={s.subtitle}>
             Экзамены вне LMS и устные экзамены с комиссией
           </p>
@@ -576,7 +577,7 @@ export function AdminExams({
         {canEdit &&
           (capabilities.canCreateClassic || capabilities.canManageOutside) && (
             <Action primary onClick={() => setCreating(true)}>
-              Создать экзамен
+              <Plus aria-hidden /> Создать экзамен
             </Action>
           )}
       </div>
@@ -680,11 +681,11 @@ export function AdminExams({
       <ErrorNotice error={directions.error} />
       <ErrorNotice error={resource.error} reload={resource.reload} />
       {resource.loading && <Loading />}
-      <div className={s.grid}>
+      <div className={s.examCatalog}>
         {resource.data?.items.map((exam) => (
           <article key={exam.id} className={`${s.panel} ${s.examCard}`}>
             <h2>{BFF_DEV ? exam.name || exam.directionName : exam.directionName}</h2>
-            {BFF_DEV && <p className={s.muted}>{exam.directionName} · {exam.connected ? "Подключён" : "Из банка"}{exam.inBank ? " · Доступен в банке" : ""}{exam.originExamId ? ` · Копия ${exam.originExamId}` : ""}</p>}
+            {BFF_DEV && <p className={s.examDirection}><BookOpen size={14} aria-hidden /> {exam.directionName} · {exam.connected ? "Подключён" : "Из банка"}{exam.inBank ? " · Доступен в банке" : ""}{exam.originExamId ? ` · Копия ${exam.originExamId}` : ""}</p>}
             <span className={s.badge}>{typeLabel(exam.examType)}</span>
             <p className={s.muted}>
               {formatDate(
@@ -707,7 +708,7 @@ export function AdminExams({
               className={s.cardAction}
               onClick={() => nav.navigate({ examId: exam.id, tab: "overview" })}
             >
-              Открыть экзамен
+              Открыть экзамен <ArrowUpRight aria-hidden />
             </Action>
           </article>
         ))}

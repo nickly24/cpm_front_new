@@ -43,3 +43,33 @@
 .dialogHeader { position: sticky; top: -24px; z-index: 3; background: var(--ds-surface); padding: 16px 0; }
 .matrix thead th { position: sticky; top: 44px; z-index: 2; }
 @media (max-width: 700px) { .dialogHeader { top: -16px; } .matrix thead th { top: 52px; } }
+
+:global(.admin-cabinet) .header h1 { font-size: 23px; font-weight: 700; }
+:global(.admin-cabinet) .enabled, :global(.admin-cabinet) .disabled {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: none;
+  color: var(--ds-text);
+  padding: 0;
+}
+:global(.admin-cabinet) .enabled::before, :global(.admin-cabinet) .disabled::before {
+  content: "";
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  background: #25b483;
+}
+:global(.admin-cabinet) .disabled::before { background: var(--ds-danger); }
+:global(.admin-cabinet) .matrix th {
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+  font-weight: 500;
+}
+:global(.admin-cabinet) .matrix td { font-size: 14px; }
+:global(.admin-cabinet) .meta { color: var(--admin-muted); line-height: 1.5; }
+:global(.admin-cabinet) .matrix tbody tr:has(input:checked) { background: var(--admin-soft); }
+@media (max-width: 700px) {
+  :global(.admin-cabinet) .footer { bottom: -16px; }
+  :global(.admin-cabinet) .matrix :is(td,th) { font-size: 13px; }
+}

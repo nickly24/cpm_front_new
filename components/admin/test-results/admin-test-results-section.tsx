@@ -26,6 +26,7 @@ import type { AdminStudent } from "@/lib/admin/admin-users-types";
 import { formatAdminTestDate } from "@/lib/admin/admin-tests-utils";
 import { fetchTestSessionReview } from "@/lib/student/test-review-api";
 import type { TestSessionReview } from "@/lib/student/test-review-types";
+import { Search } from "lucide-react";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -256,7 +257,7 @@ export function AdminTestResultsSection() {
 
   if (selectedStudent) {
     return (
-      <div className={styles.page}>
+      <div className={`${styles.page} ${styles.learningPage}`}>
         <AdminFullscreenBack onBack={handleBackToStudents} label="К списку учеников" />
 
         <header className={styles.pageHeader}>
@@ -272,6 +273,7 @@ export function AdminTestResultsSection() {
         {BFF_EXTERNAL_TESTS_DEV ? <AdminExternalResults key={selectedStudent.id} accountId={selectedStudent.id} /> : null}
 
         <div className={styles.listToolbar}>
+          <Search size={19} aria-hidden />
           <input
             type="search"
             aria-label="Поиск результатов по названию теста"
@@ -400,7 +402,7 @@ export function AdminTestResultsSection() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.learningPage}`}>
       <header className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>Результаты тестов</h1>
@@ -411,6 +413,7 @@ export function AdminTestResultsSection() {
       </header>
 
       <div className={styles.listToolbar}>
+        <Search size={19} aria-hidden />
         <input
           type="search"
           aria-label="Поиск ученика по имени, ID или классу"

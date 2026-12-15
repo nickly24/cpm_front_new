@@ -2301,3 +2301,216 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Administration catalogues. */
+:global(.admin-cabinet) .learningPage {
+  gap:18px;
+  --entry-divider:1px solid var(--admin-line);
+  --entry-input:1px solid var(--ds-border);
+}
+.learningPage .pageDescription { margin:5px 0 0; color:var(--admin-muted); }
+.learningPage .headerActions { gap:9px; }
+.learningPage .headerActions button { border-radius:14px; font-weight:500; }
+.learningPage .headerGhostBtn { height:42px; padding-inline:16px; color:var(--ds-text); }
+.learningPage .headerGhostBtn:hover { background:var(--admin-hover); }
+.calculationDialog {
+  padding:0; margin:auto; width:min(490px,calc(100% - 28px)); max-height:calc(100dvh - 36px);
+  background:var(--admin-surface); color:var(--ds-text); border:var(--entry-divider);
+  border-radius:24px; box-shadow:0 24px 80px #13062733; overscroll-behavior:contain;
+}
+.calculationDialog::backdrop { background:#14101f75; backdrop-filter:blur(4px); }
+.calculationBody { display:flex; flex-direction:column; gap:17px; padding:clamp(18px,4vw,26px); }
+.calculationBody header,.calculationBody footer { display:flex; align-items:center; gap:12px; }
+.calculationBody header { justify-content:space-between; }
+.calculationBody header button {
+  display:grid; place-items:center; width:36px; height:36px; flex:none;
+  border:none; color:var(--ds-text); background:var(--admin-pill);
+}
+.calculationBody header button:hover { color:var(--admin-ink); background:var(--admin-soft); }
+.calculationBody h2,.calculationBody h3 { margin:0; font-size:21px; font-weight:500; }
+.calculationBody h3 { font-size:16px; line-height:1.4; }
+.calculationBody label { padding:15px; background:var(--admin-hover); border-radius:15px; }
+.calculationBody label span:last-child { color:var(--ds-text); line-height:1.4; }
+.calculationBody input:not(:checked)+span { background:color-mix(in srgb,var(--ds-text) 24%,transparent); }
+.calculationBody p,.calculationBody footer { margin:0; font-size:14px; line-height:1.55; color:var(--admin-muted); }
+.calculationBody p[role=alert] { color:var(--ds-danger); }
+.calculationBody footer { flex-wrap:wrap; gap:8px 12px; }
+.learningPage > .workspaceTabs { gap:24px; padding:0; background:none; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+.learningPage .workspaceTab { padding:10px 0 14px; white-space:nowrap; font-size:15px; font-weight:400; }
+.learningPage .workspaceTabActive { font-weight:500; border-bottom-width:3px; }
+.learningPage :is(.toolbar,.listToolbar) { background:none; border:0; padding:0; box-shadow:none; }
+.learningPage .toolbarRow { align-items:center; gap:10px; }
+.learningPage .toolbarRow > :is(.searchField,.dateField) {
+  flex:1 1 150px; min-width:0; margin:0;
+  min-height:56px; padding:8px 12px; border:var(--entry-input); border-radius:16px;
+  background:var(--admin-surface); gap:2px; justify-content:center;
+}
+.learningPage .toolbarRow > .searchField { position:relative; padding-left:42px; flex:2 1 190px; }
+.learningPage .toolbarRow > .ownerField { flex-basis:185px; }
+.learningPage .toolbarRow > :is(.searchField,.dateField):focus-within { border-color:var(--ds-accent); }
+.learningPage .toolbarRow :is(.fieldLabel,.listFieldLabel) { font-size:11px; margin:0; color:var(--admin-muted); font-weight:400; }
+.learningPage .toolbarRow :is(.listSearchInput,.filterSelect) {
+  height:20px; min-height:20px; min-width:0; padding:0;
+  font-size:14px; border:0; border-radius:0; background:transparent;
+  text-overflow:ellipsis; box-shadow:none; outline:none;
+}
+.learningPage .filterSelect option { background:var(--admin-surface); color:var(--ds-text); }
+.learningPage .listToolbar { position:relative; flex-wrap:nowrap; gap:10px; }
+.learningPage .listToolbar > .searchInput {
+  flex:1; min-width:0; max-width:none; height:54px;
+  border-radius:16px; padding-inline:44px 14px; background:var(--admin-surface); font-size:14px;
+}
+.learningPage :is(.listToolbar,.searchField) > svg {
+  position:absolute; left:15px; top:50%; transform:translateY(-50%); color:var(--ds-accent); pointer-events:none;
+}
+.learningPage :is(.listToolbar,.toolbarRow) button[aria-haspopup="dialog"] { min-height:50px; border-radius:15px; }
+.learningPage .resultsSummary { margin:0; font-size:13px; color:var(--admin-muted); }
+.learningPage :is(.cardsGrid,.listCardsGrid) {
+  display:flex; flex-direction:column; container-type:inline-size;
+  gap:0; border-top:var(--entry-divider);
+}
+.learningPage :is(.listCard,.card) {
+  display:grid; gap:16px; align-items:center; padding:21px 12px;
+  border:0; border-radius:0; border-bottom:var(--entry-divider);
+  background:transparent; box-shadow:none; transition:background .18s;
+}
+.learningPage :is(.listCard[data-openable],.card):hover { background:var(--admin-hover); }
+.learningPage .listCard[data-openable] { cursor:pointer; }
+.learningPage .listCard[data-multi-mode="complex"] { --multi-color:var(--admin-violet); }
+.learningPage .listCard[data-multi-mode="thematic"] { --multi-color:#128979; }
+.learningPage .listCard[data-multi-mode] {
+  --multi-fill:color-mix(in srgb,var(--multi-color) 9%,transparent);
+  background:linear-gradient(100deg,var(--multi-fill),transparent 95%);
+  box-shadow:inset 3px 0 var(--multi-color); padding-inline-start:18px;
+}
+.learningPage .listCard[data-multi-mode]:hover { --multi-fill:color-mix(in srgb,var(--multi-color) 16%,transparent); }
+.multiBadge {
+  display:inline-flex; gap:6px; align-self:flex-start; align-items:center; padding:5px 9px;
+  color:color-mix(in srgb,var(--multi-color) 60%,var(--ds-text));
+  background:color-mix(in srgb,var(--multi-color) 14%,var(--ds-bg));
+  border-radius:10px; font-size:12px; line-height:1.25; font-weight:500;
+}
+.multiBadge svg { flex:none; }
+.learningPage :is(.listCard,.card)>* { min-width:0; }
+.learningPage .listCard { grid-template-columns:minmax(0,1fr) 211px minmax(188px,21%) minmax(155px,18%); }
+.learningPage .listCardHead,.assignmentTitle { display:flex; flex-direction:column; gap:7px; overflow-wrap:anywhere; min-width:0; }
+.learningPage :is(.listCardTitle,.cardTitle) { font-size:16px; font-weight:500; line-height:1.4; }
+.learningPage .listCardHead .panelHint { font-size:12px; line-height:1.6; color:var(--admin-muted); }
+.catalogDirection { display:flex; gap:6px; align-items:center; color:var(--admin-violet); font-size:13px; }
+.catalogDirection svg { flex:none; }
+.learningPage .scheduleStack { gap:9px; }
+.learningPage .limitRow { font-weight:400; color:var(--admin-violet); }
+.learningPage .dateBlocks { gap:6px; }
+.learningPage .dateBlock {
+  display:flex; flex-wrap:wrap; align-items:center; border:0; padding:0;
+  font-variant-numeric:tabular-nums; gap:4px 7px;
+}
+.learningPage .dateBlockLabel { width:45px; font-weight:400; color:var(--admin-muted); }
+.learningPage :is(.dateBlockDay,.dateBlockMonth,.dateBlockYear,.dateBlockTime) { color:var(--ds-text); font-size:12px; font-weight:400; }
+.learningPage .dateBlockTime { color:var(--admin-muted); gap:3px; }
+.catalogAccess,.catalogActions { display:flex; gap:10px; flex-direction:column; justify-content:center; align-items:flex-start; }
+.catalogActions { align-items:stretch; gap:6px; }
+.learningPage .listCardActions { margin:0; padding:0; justify-content:flex-end; }
+.learningPage .listCardActions:empty { display:none; }
+.learningPage .listCardActions > :global(.ds-btn--ghost) { padding:4px 8px; font-size:12px; min-height:30px; white-space:normal; font-weight:400; }
+.learningPage .editMicroMenu { right:0; left:auto; transform:none; animation:none; }
+.learningPage :is(.createMicroMenu,.editMicroMenu) { border-radius:17px; padding:7px; box-shadow:0 10px 35px #21112222; }
+.learningPage .editMicroItem { padding:10px 9px; font-size:13px; }
+.learningPage :is(.cardActions button,.openBtn,.iconAction) { display:inline-flex; align-items:center; gap:6px; min-height:38px; font-size:13px; border-radius:12px; font-weight:500; }
+.learningPage .iconAction { width:38px; background:var(--admin-surface); border:var(--entry-input); }
+.learningPage .iconAction:hover { color:var(--admin-violet); border-color:currentColor; }
+.learningPage .iconActionDanger:hover { color:var(--ds-danger); }
+.learningPage :is(.openBtn,.actionBtnPrimary) { background:var(--admin-soft); color:var(--admin-ink); border-color:transparent; }
+.learningPage :is(.openBtn,.actionBtnPrimary):hover { color:#fff; background:var(--ds-accent-hover); }
+.learningPage .cardActions .actionBtn:not(.actionBtnPrimary) { background:var(--admin-surface); }
+.learningPage .statusBadge { font-size:13px; padding:0; gap:8px; background:none; color:var(--ds-text); box-shadow:none; font-weight:400; }
+.learningPage .statusBadgeIcon { width:25px; height:25px; color:#fff; }
+.learningPage .statusBadgeIcon svg { width:15px; height:15px; }
+.learningPage .statusIconActive { background:#21b47f; }
+.learningPage .statusIconUpcoming { background:#ee963d; }
+.learningPage .statusIconEnded { background:#938f9f; }
+.learningPage .statusIconExternal { background:#9179da; }
+.learningPage .togglesRow { border:0; padding:0; gap:9px; }
+.learningPage .togglesRow label { gap:9px; }
+.learningPage .togglesRow label span:last-child { font-size:12px; color:var(--admin-muted); }
+.learningPage .togglesRow input:not(:checked)+span { background:color-mix(in srgb,var(--ds-text) 22%,transparent); }
+.learningPage .card { grid-template-columns:minmax(0,1fr) minmax(110px,15%) minmax(142px,18%) auto; }
+.learningPage .cardHead { align-items:center; }
+.learningPage .cardVisibilityDot { background:#21b47f; margin:0 8px 0 0; }
+.learningPage .infoRow { flex-direction:column; gap:4px; font-size:12px; }
+.learningPage .infoValue { text-align:left; font-size:14px; }
+.learningPage .cardActions { margin:0; padding:0; gap:7px; justify-content:flex-end; }
+.learningPage .stateBox { border:0; background:transparent; padding-block:54px; }
+.learningPage .pagination { gap:7px; padding:10px 0; }
+.learningPage .pageNum:not(.pageNumActive) { background:var(--admin-surface); }
+.learningPage .pageNumActive { color:var(--admin-ink); background:var(--admin-soft); border-color:transparent; }
+.learningPage .tableWrap { border:0; border-radius:0; background:none; }
+.learningPage .dataTable th { font-weight:400; background:none; color:var(--admin-muted); }
+.learningPage .dataTable :is(th,td) { border-color:var(--admin-line); }
+.learningPage .detailCard { border:0; border-top:var(--entry-divider); border-radius:0; padding-inline:0; box-shadow:none; background:none; }
+@container (min-width: 921px) {
+  .learningPage .listCard { padding-block:17px; }
+  .learningPage .catalogActions { gap:4px; }
+  .learningPage .catalogActions .listCardActions + .listCardActions { gap:1px 5px; }
+  .learningPage .catalogActions .listCardActions > :global(.ds-btn--ghost) {
+    min-height:25px; height:auto; padding-block:3px;
+  }
+}
+@container (max-width: 920px) {
+  .learningPage .listCard { grid-template-columns:minmax(0,1fr) minmax(170px,28%) minmax(185px,30%); }
+  .learningPage .card { grid-template-columns:minmax(0,1fr) minmax(130px,20%) minmax(155px,26%); }
+  .learningPage :is(.cardActions,.catalogActions) { grid-column:1 / -1; justify-content:flex-start; align-items:center; flex-flow:row wrap; }
+  .learningPage .catalogActions .listCardActions { justify-content:flex-start; }
+  .learningPage .editMicroMenu { right:auto; left:-105px; }
+}
+@container (max-width: 670px) {
+  .learningPage :is(.listCard,.card) { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px 10px; padding:18px 2px; }
+  .learningPage :is(.listCardHead,.cardHead) { grid-column:1/-1; }
+  .learningPage .dateBlocks { gap:10px; }
+  .learningPage .dateBlock { flex-wrap:wrap; }
+  .learningPage .dateBlockLabel { width:auto; }
+  .learningPage .dateBlockTime { width:100%; }
+  .learningPage .cardActions button { padding-inline:10px; }
+  .learningPage .statusBadge { white-space:normal; height:auto; }
+}
+@container (max-width: 420px) {
+  .learningPage .listCard { display:flex; align-items:stretch; }
+  .learningPage .dateBlocks { flex-direction:row; gap:14px; }
+  .learningPage .dateBlock { flex:1; flex-direction:column; align-items:flex-start; }
+  .learningPage .togglesRow { flex-flow:row wrap; }
+}
+@media(max-width:720px) {
+  .learningPage .toolbarRow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .learningPage .toolbarRow > .searchField { grid-column:1/-1; grid-row:1; }
+  .learningPage .toolbarRow > .dateField { padding-inline:9px; }
+  .learningPage .toolbarRow[data-compact=true] { grid-template-columns:minmax(0,1fr) auto; }
+  .learningPage .toolbarRow[data-compact=true] > .searchField { grid-column:1; }
+  .learningPage .toolbarRow[data-compact=true] > :last-child { grid-column:2; grid-row:1; }
+  .learningPage .toolbarRow[data-compact=true] > :last-child button { padding-inline:12px; gap:5px; }
+  .learningPage .toolbarRow[data-compact=true] > .searchField .listSearchInput { font-size:16px; }
+  .dateField .filterSelect { font-size:16px; min-height:44px; text-overflow:ellipsis; }
+  .learningPage .toolbarRow .fieldLabel { font-size:10px; }
+  .learningPage .toolbarRow > :last-child { grid-column:1/-1; }
+  .learningPage .toolbarRow :is(.listSearchInput,.filterSelect) { font-size:16px; }
+  .learningPage .workspaceTab { font-size:13px; }
+  .learningPage > .workspaceTabs { gap:16px; }
+  .learningPage .listToolbar > .searchInput { font-size:16px; }
+  .learningPage .headerActions { flex-wrap:wrap; gap:7px; }
+  .learningPage .headerActions button { font-size:13px; }
+  .learningPage .dataTable :is(th,td) { padding:12px 8px; }
+}
+
+/* Full-screen assignment and test editors have their own navigation. */
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell :is(.form,.statCard,.detailCard,.popup) { background:var(--admin-surface); border-color:var(--admin-line); border-radius:20px; box-shadow:none; }
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell :is(.input,.textarea,.select) { border-radius:13px; background:var(--admin-surface); }
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell :is(.input,.textarea,.select):focus { outline:2px solid var(--ds-accent); outline-offset:1px; }
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell .actionBtnPrimary { background:var(--ds-accent); border-color:transparent; }
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell .actionBtnPrimary:hover { background:var(--ds-accent-hover); }
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell .workspaceTabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; }
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell .workspaceTab { white-space:nowrap; }
+:global(.admin-cabinet[data-immersive="true"]) .fullscreenShell .statLabel { text-transform:none; font-weight:400; font-size:13px; letter-spacing:0; color:var(--admin-muted); }
+@media(max-width:700px) {
+  :global(.admin-cabinet[data-immersive="true"]) .fullscreenShell :is(.fullscreenHeaderContent,.fullscreenBody,.form) { padding:16px; }
+  :global(.admin-cabinet[data-immersive="true"]) .fullscreenShell .fullscreenTitle { font-size:21px; overflow-wrap:anywhere; }
+  :global(.admin-cabinet[data-immersive="true"]) .fullscreenShell :is(.fieldRow,.overviewGrid) { grid-template-columns:minmax(0,1fr); }
+}

@@ -232,6 +232,8 @@
 .topbar {
   z-index: 2;
   display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   min-height: 64px;
@@ -243,10 +245,15 @@
 }
 
 .titleBlock {
+  flex: 1 1 220px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .titleBlock h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin: 0;
   font-size: 18px;
   line-height: 1.25;
@@ -260,9 +267,23 @@
 
 .topbarActions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   margin-left: auto;
+}
+
+.topbarActions button {
+  white-space: nowrap;
+}
+
+@media (min-width: 901px) and (max-width: 1260px) {
+  .topbar { gap: 8px 12px; }
+  .topbarActions { flex: 1 1 100%; gap: 6px; }
+  .topbarActions > button { padding-inline: 9px; }
+  .topbarActions .saveState { flex: 1; text-align: left; }
 }
 
 .addQuestionWrap {
@@ -1876,3 +1897,28 @@
     display: none;
   }
 }
+
+/* Retain the editor's canvas dimensions, drag targets and selection states. */
+:global(.admin-cabinet) .editor {
+  --draft-panel:var(--admin-surface);
+  --draft-soft:color-mix(in srgb,var(--ds-text) 4%,var(--draft-panel));
+  --draft-subtle:color-mix(in srgb,var(--ds-text) 14%,transparent);
+  background:var(--ds-bg);
+}
+:global(.admin-cabinet) .canvas :global(.react-flow) { background:var(--ds-bg); }
+:global(.admin-cabinet) .editor :is(.topbar,.rail,.railTypeMenu,.questionNode,.questionHead,.questionBody,.inspectorPanel,.inspectorToggle,.inspectorTab,.historyFab,.historyFabButton,.contextMenu,.canvasEmptyCard,.questionSearch,.questionSearchDropdown,.questionTypeMenu,.issuePopover,.addQuestionMenu,.dragStackLayer,.dragStackCard,.questionPointsEdit,.answerInsertChip,.issueSummaryGeneral) { background-color:var(--draft-panel); color:var(--ds-text); }
+:global(.admin-cabinet) .editor :is(.topbarBack,.railButton,.railBack,.railSelect,.railTypeButton,.questionPoints,.questionTypePickerButton,.answerTextTypeMark,.questionTypeOptionIcon,.input,.select,.textarea,.issueSummary,.questionSearchOptionBadge) { background:var(--draft-soft); color:var(--ds-text); border-color:var(--draft-subtle); }
+:global(.admin-cabinet) .editor :is(.questionTypeOption,.questionTypeOptionCopy strong,.questionSearchInput,.questionSearchOption,.questionText,.questionPointsValue,.questionPointsInput,.answerTextInput,.inlineTextDisplay,.answerChip,.contextMenu button,.addQuestionMenu button,.questionTextInput,.mobileBlock,.railTypeOption) { color:var(--ds-text); }
+:global(.admin-cabinet) .editor :is(.inspectorHeader p,.titleBlock p,.canvasEmptyCard p,.saveState,.field span,.switchLabel span,.issueSummary p,.questionTypeOptionCopy span,.questionSearchOptionType,.questionSearchOptionAnswer,.questionSearchEmpty,.questionSearchIcon) { color:var(--admin-muted); }
+:global(.admin-cabinet) .editor :is(.inspectorTabActive,.questionSaveButton,.questionTypePickerButtonOpen,.questionSearchOptionActive,.railTypeOptionActive,.questionTypeOptionActive,.questionTypeOptionActive .questionTypeOptionIcon) { background:var(--admin-soft); color:var(--admin-ink); border-color:transparent; }
+:global(.admin-cabinet) .editor :is(.railTypeOption,.questionTypeOption,.questionSearchOption,.addQuestionMenu button,.inspectorTab,.contextMenu button,.topbarBack,.historyFabButton,.railButton,.railBack,.railTypeButton):hover { background:var(--admin-hover); color:var(--admin-violet); }
+:global(.admin-cabinet) .editor :is(.questionNodeSelected,.questionNodePreviewSelected) { border-color:var(--admin-violet); }
+:global(.admin-cabinet) .editor .questionNodeMarkedDeleted { background-color:var(--ds-danger-bg); }
+:global(.admin-cabinet) .editor .questionNumber { background:var(--ds-accent); }
+:global(.admin-cabinet) .editor .questionHead { border-color:var(--admin-line); }
+:global(.admin-cabinet) .editor .questionTypeOptionCheck { color:var(--admin-violet); }
+:global(.admin-cabinet) .editor .questionSearchIcon { color:var(--ds-accent); }
+:global(.admin-cabinet) .editor .contextMenu { border-color:var(--admin-line); }
+:global(.admin-cabinet) .editor .canvas :global(.react-flow__controls-button) { color:var(--ds-text); fill:currentColor; background:var(--draft-panel); }
+:global(html.dark .admin-cabinet) .editor :is(.issueSummaryError,.errorItem,.issuePopoverItemError,.dropErrorBubble) { color:#ffaaaa; background:#402b30; }
+:global(html.dark .admin-cabinet) .editor :is(.lockBanner,.issueSummaryWarning,.issuePopoverItemWarning) { color:#ffc28e; background:#392e25; }

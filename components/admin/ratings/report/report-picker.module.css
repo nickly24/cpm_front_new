@@ -1,0 +1,140 @@
+.root {
+  width: 100%;
+  min-width: 0;
+}
+
+.trigger, .menu {
+  box-sizing: border-box;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.trigger, .search, .option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trigger {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+
+.trigger span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.root svg {
+  flex: none;
+  color: var(--ds-text-secondary);
+}
+
+.trigger[data-filtered=true] {
+  border-color: color-mix(in srgb, var(--ds-accent) 50%, var(--ds-border));
+  background: color-mix(in srgb, var(--ds-accent) 9%, var(--ds-surface));
+  color: var(--admin-ink, var(--ds-accent));
+}
+
+.trigger:is(:hover, [aria-expanded=true]):enabled {
+  border-color: var(--ds-accent);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.trigger:disabled {
+  opacity: .55;
+}
+
+.trigger[aria-expanded=true] .chevron {
+  transform: rotate(180deg);
+}
+
+.trigger[data-filtered=true] svg,
+.trigger[aria-expanded=true] .chevron,
+.option[aria-selected=true],
+.option svg {
+  color: var(--admin-ink, var(--ds-accent));
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 6px;
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgb(30 20 45 / 15%);
+}
+
+.search {
+  flex: none;
+  padding: 0 10px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ds-text) 5%, var(--ds-surface));
+}
+
+.search:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+
+.search input {
+  min-width: 0;
+  flex: 1;
+  height: 38px;
+  outline: none;
+  font-weight: 400;
+}
+
+.list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  outline: none;
+}
+
+.option {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.option[data-current=true], .option:hover {
+  background: color-mix(in srgb, var(--ds-accent) 11%, var(--ds-surface));
+}
+
+.empty {
+  padding: 14px 8px;
+  text-align: center;
+  color: var(--ds-text-secondary);
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .icon { display: none; }
+  .trigger { gap: 3px; padding-inline: 8px; }
+  .search input { font-size: 16px; }
+}

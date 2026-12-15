@@ -17,7 +17,14 @@ describe("administrative tests boundary",()=>{
   expect(domain.mock.calls.every(c=>!c[1])).toBe(true);
  });
  it("preserves a pending result as null while preserving a ready zero",async()=>{
-  domain.mockImplementation(async(path:string)=>path.startsWith("/core/users")?[]:{items:[{submission_id:"pending",account_id:3,test_id:test.id,calculation_status:"queued",result:null},{submission_id:"zero",account_id:4,test_id:test.id,calculation_status:"ready",result:{score:0}}],total:2});
+  const common = { test_id: test.id, answered_count: 2, total_questions: 5, revision: 1 };
+  domain.mockResolvedValue({
+    items: [
+      { ...common, submission_id: "pending", account_id: 3, calculation_status: "queued", result: null },
+      { ...common, submission_id: "zero", account_id: 4, calculation_status: "ready", result: { score: 0 } },
+    ],
+    total: 2, offset: 0, limit: 10,
+  });
   const api=await import("./tests-admin");const rows=await api.testsSessions(test.id);
   expect(rows.sessions.map(s=>s.score)).toEqual([null,0]);expect(rows.sessions[0].calculationStatus).toBe("queued");
  });

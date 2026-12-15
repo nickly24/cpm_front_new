@@ -135,10 +135,11 @@ export function AdminSchoolsSection() {
         ) : null}
       </header>
 
-      <div className={userStyles.sectionTabs}>
+      <div className={`${userStyles.sectionTabs} admin-directory-tabs`}>
         {TABS.filter(t=>t.id!=="unassigned"||!BFF_DEV||coreCan("users",false,user)).map((item) => (
           <button
             key={item.id}
+            aria-pressed={tab === item.id}
             type="button"
             className={`${styles.directionTab} ${tab === item.id ? styles.directionTabActive : ""}`}
             onClick={() => setTab(item.id)}
@@ -152,7 +153,7 @@ export function AdminSchoolsSection() {
         <AdminSchoolsUnassignedTab schools={schools.filter((s) => s.is_active)} onChanged={load} />
       ) : (
         <>
-          <div className={styles.filters}>
+          <div className={`${styles.filters} admin-directory-tools`}>
             <input
               type="search"
               className={styles.searchInput}
@@ -169,7 +170,7 @@ export function AdminSchoolsSection() {
           ) : filtered.length === 0 ? (
             <div className={styles.stateBox}>Школы не найдены</div>
           ) : (
-            <div className={styles.cardsGrid}>
+            <div className={`${styles.cardsGrid} admin-directory-list`}>
               {filtered.map((school) => (
                 <article key={school.school_id} className={styles.card}>
                   <div className={styles.cardHead}>

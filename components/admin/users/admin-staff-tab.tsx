@@ -3,6 +3,7 @@
 import { CoreCreateRecovery, CoreEditOnly } from "@/components/admin/users/core-access";
 
 import styles from "@/components/admin/tests/admin-tests.module.css";
+import { DirectoryPerson } from "./directory-person";
 import userStyles from "@/components/admin/users/admin-users.module.css";
 import { AdminStudentDivisions } from "@/components/admin/users/admin-student-divisions";
 import { canManageCoreAccess } from "@/lib/bff/core-access";
@@ -140,10 +141,11 @@ export function AdminStaffTab() {
   return (
     <>
       <CoreCreateRecovery onRecovered={load} />
-      <div className={userStyles.sectionTabs}>
+      <div className={`${userStyles.sectionTabs} admin-directory-tabs`}>
         {ROLES.filter(r=>r.id!=="staff_admin"||(BFF_DEV&&coreFullAdmin(actor))).map((item) => (
           <button
             key={item.id}
+            aria-pressed={role === item.id}
             type="button"
             className={`${styles.directionTab} ${role === item.id ? styles.directionTabActive : ""}`}
             onClick={() => {
@@ -193,7 +195,7 @@ export function AdminStaffTab() {
       ) : users.length === 0 ? (
         <div className={styles.stateBox}>Пользователи не найдены</div>
       ) : (
-        <div className={userStyles.tableWrap}>
+        <div className={`${userStyles.tableWrap} admin-directory-table`} data-people>
           <table className={userStyles.table}>
             <thead>
               <tr>
@@ -208,21 +210,20 @@ export function AdminStaffTab() {
               {users.map((user) => (
                 <tr key={user.id}>
                   <td>
-                    <div className={userStyles.memberName}>{user.full_name}</div>
-                    <div className={userStyles.memberMeta}>ID {user.id}</div>
+                    <DirectoryPerson name={user.full_name} id={user.id} />
                   </td>
-                  <td>
+                  <td data-label="Логин">
                     <code className={userStyles.credentialCode}>
                       {user.login ?? "—"}
                     </code>
                   </td>
-                  <td>
-                    <code className={userStyles.credentialCode}>
+                  <td data-label={BFF_DEV ? "Статус" : "Пароль"}>
+                    <code className={BFF_DEV ? userStyles.activity : userStyles.credentialCode} data-active={user.is_active !== false}>
                       {BFF_DEV ? (user.is_active === false ? "Заблокирован" : "Активен") : passwordLabel(user)}
                     </code>
                   </td>
                   {role === "proctor" ? (
-                    <td>
+                    <td data-label="Группа">
                       {user.group_name ? (
                         <span className={userStyles.metaTag}>{user.group_name}</span>
                       ) : user.group_id != null ? (

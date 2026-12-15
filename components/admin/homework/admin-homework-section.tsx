@@ -1,6 +1,6 @@
 "use client";
 import { BFF_DEV } from "@/lib/config";
-import { HomeworkTypes } from "./homework-types";
+import { canAccessSection } from "@/lib/auth/admin-access";
 import { HomeworkSettingsAudit } from "./homework-settings-audit";
 import { homeworkSettingsAccess } from "@/lib/bff/homework-settings-audit";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +10,7 @@ import { EditOnly, ReadOnlyControl } from "@/components/admin/admin-section-acce
 
 import { AdminHomeworkForm } from "@/components/admin/homework/admin-homework-form";
 import { AdminHomeworkWorkspace } from "@/components/admin/homework/admin-homework-workspace";
+import { AdminListPaginationBar } from "@/components/admin/tests/admin-list-pagination";
 import styles from "@/components/admin/tests/admin-tests.module.css";
 import { useCabinetChrome } from "@/contexts/cabinet-chrome-context";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,8 @@ import {
   formatHomeworkDeadline,
   toUiPagination,
 } from "@/lib/admin/admin-homework-utils";
+import { Plus, Search, Settings2, History, ArrowUpRight, BookOpen } from "lucide-react";
+import { useAdminPage } from "@/lib/hooks/use-admin-page";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -49,10 +52,8 @@ const PAGE_SIZE = 10;
 export function AdminHomeworkSection() {
   const { user } = useAuth();
   const settingsAccess = homeworkSettingsAccess(user);
+  const manageTypes = canAccessSection(user, "assignments", "edit");
   const [panel, setPanel] = useState<"settings" | "audit" | null>(null);
-  const [items, setItems] = useState<AdminHomeworkItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<AdminHomeworkView>("list");
   const [editing, setEditing] = useState<AdminHomeworkItem | null>(null);
   const { names: typeNames, error: typeError } = useHomeworkTypes();
@@ -61,50 +62,26 @@ export function AdminHomeworkSection() {
     useState<AdminHomeworkStatusFilter>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearch = useDebouncedValue(searchTerm, 350);
-  const [page, setPage] = useState(1);
-  const [serverPagination, setServerPagination] = useState({
-    totalPages: 1,
-    total: 0,
-  });
   const [toggleBusy, setToggleBusy] = useState<number | null>(null);
   const [workspaceId, setWorkspaceId] = useState<number | null>(null);
   const { setImmersive } = useCabinetChrome();
 
-  const loadList = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchAdminHomeworks({
-        page,
-        limit: PAGE_SIZE,
-        status: statusFilter,
-        type: typeFilter === "all" ? undefined : typeFilter,
-        search: debouncedSearch,
-      });
-      const list = res.status && Array.isArray(res.res) ? res.res : [];
-      setItems(list);
-      const ui = toUiPagination(res.pagination);
-      setServerPagination({
-        totalPages: ui.totalPages,
-        total: ui.total,
-      });
-    } catch (err) {
-      setItems([]);
-      setError(
-        err instanceof Error ? err.message : "Не удалось загрузить задания",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [page, typeFilter, debouncedSearch, statusFilter]);
-
-  useEffect(() => {
-    setPage(1);
+  const read = useCallback(async (page: number, signal: AbortSignal) => {
+    const res = await fetchAdminHomeworks({
+      page,
+      limit: PAGE_SIZE,
+      status: statusFilter,
+      type: typeFilter === "all" ? undefined : typeFilter,
+      search: debouncedSearch,
+    }, signal);
+    if (!res.status || !Array.isArray(res.res)) throw new Error("Не удалось загрузить задания");
+    return { items: res.res, pagination: toUiPagination(res.pagination) };
   }, [typeFilter, debouncedSearch, statusFilter]);
 
-  useEffect(() => {
-    loadList();
-  }, [loadList]);
+  const { items, setItems, setPage, pagination, loading, error, load: loadList } = useAdminPage(
+    JSON.stringify([typeFilter, debouncedSearch, statusFilter]),
+    read,
+  );
 
   useEffect(() => {
     setImmersive(IMMERSIVE_VIEWS.includes(view));
@@ -112,7 +89,7 @@ export function AdminHomeworkSection() {
   }, [view, setImmersive]);
 
   const filteredItems = useMemo(
-    () => filterHomeworkByStatus(items, statusFilter),
+    () => BFF_DEV ? items : filterHomeworkByStatus(items, statusFilter),
     [items, statusFilter],
   );
 
@@ -144,6 +121,10 @@ export function AdminHomeworkSection() {
     setToggleBusy(id);
     try {
       await patchAdminHomeworkPublished(id, published);
+      if (BFF_DEV && statusFilter !== "all") {
+        await loadList();
+        return;
+      }
       setItems((prev) =>
         prev.map((h) =>
           getAdminHomeworkId(h) === id ? { ...h, published } : h,
@@ -158,7 +139,7 @@ export function AdminHomeworkSection() {
     }
   };
 
-  if (BFF_DEV && panel) return <HomeworkSettingsAudit panel={panel} onBack={() => setPanel(null)} />;
+  if (BFF_DEV && panel) return <HomeworkSettingsAudit panel={panel} manageTypes={manageTypes} onBack={() => setPanel(null)} />;
 
   if (view === "workspace" && workspaceId != null) {
     return (
@@ -179,6 +160,7 @@ export function AdminHomeworkSection() {
   if (view === "create" || view === "edit" || view === "view") {
     return (
       <AdminHomeworkForm
+        key={view === "create" ? "create" : editing?.id}
         mode={view}
         editingHomework={editing}
         onBack={() => {
@@ -195,23 +177,23 @@ export function AdminHomeworkSection() {
   }
 
   return (
-    <div className={styles.page}>
-      {BFF_DEV ? <EditOnly><HomeworkTypes /></EditOnly> : null}
+    <div className={`${styles.page} ${styles.learningPage}`}>
       <header className={styles.pageHeader}>
         <div>
           <h1 className={styles.pageTitle}>Домашние задания</h1>
           <p className={styles.pageDescription}>Задания, сроки сдачи и работы учеников.</p>
         </div>
         <div className={styles.headerActions}>
-        {BFF_DEV && settingsAccess.readSettings ? <Button variant="secondary" onClick={() => setPanel("settings")}>Настройки</Button> : null}
-        {BFF_DEV && settingsAccess.readAudit ? <Button variant="secondary" onClick={() => setPanel("audit")}>Аудит</Button> : null}
+        {BFF_DEV && (settingsAccess.readSettings || manageTypes) ? <Button variant="secondary" onClick={() => setPanel("settings")}><Settings2 size={16} aria-hidden />Настройки</Button> : null}
+        {BFF_DEV && settingsAccess.readAudit ? <Button variant="secondary" onClick={() => setPanel("audit")}><History size={16} aria-hidden />Аудит</Button> : null}
         <EditOnly><Button type="button" onClick={() => setView("create")}>
-          + Создать задание
+          <Plus size={17} aria-hidden /> Создать задание
         </Button></EditOnly>
         </div>
       </header>
 
       <div className={styles.listToolbar}>
+        <Search size={19} aria-hidden />
         <input
           type="search"
           className={styles.searchInput}
@@ -252,7 +234,6 @@ export function AdminHomeworkSection() {
       </div>
 
       {typeError ? <p role="alert">{typeError}</p> : null}
-    {error ? <div className={styles.stateBox}>{error}</div> : null}
 
       {loading ? (
         <LoadingState
@@ -260,6 +241,11 @@ export function AdminHomeworkSection() {
           variant="block"
           className={styles.stateBox}
         />
+      ) : error ? (
+        <div className={styles.stateBox}>
+          <p role="alert">{error}</p>
+          <Button variant="secondary" onClick={() => void loadList()}>Повторить</Button>
+        </div>
       ) : filteredItems.length === 0 ? (
         <div className={styles.stateBox}>Задания не найдены</div>
       ) : (
@@ -272,7 +258,10 @@ export function AdminHomeworkSection() {
               return (
                 <article key={id} className={styles.card}>
                   <div className={styles.cardHead}>
-                    <h3 className={styles.cardTitle}>{hw.name}</h3>
+                    <div className={styles.assignmentTitle}>
+                      <span className={styles.catalogDirection}><BookOpen size={14} aria-hidden /> Тип · {hw.type}</span>
+                      <h3 className={styles.cardTitle}>{hw.name}</h3>
+                    </div>
                     {published ? (
                       <span
                         className={styles.cardVisibilityDot}
@@ -287,10 +276,6 @@ export function AdminHomeworkSection() {
                   </div>
 
                   <dl className={styles.infoList}>
-                    <div className={styles.infoRow}>
-                      <dt>Тип</dt>
-                      <dd className={styles.infoValue}>{hw.type}</dd>
-                    </div>
                     <div className={styles.infoRow}>
                       <dt>Дедлайн</dt>
                       <dd className={styles.infoValue}>
@@ -321,7 +306,7 @@ export function AdminHomeworkSection() {
                         setView("workspace");
                       }}
                     >
-                      Открыть
+                      Открыть <ArrowUpRight size={15} aria-hidden />
                     </button>
                     <EditOnly><button
                       type="button"
@@ -343,43 +328,7 @@ export function AdminHomeworkSection() {
             })}
           </div>
 
-          {serverPagination.totalPages > 1 ? (
-            <nav className={styles.pagination} aria-label="Страницы">
-              <button
-                type="button"
-                className={styles.pageBtn}
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                ← Назад
-              </button>
-              {Array.from(
-                { length: serverPagination.totalPages },
-                (_, i) => i + 1,
-              ).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`${styles.pageNum} ${page === p ? styles.pageNumActive : ""}`}
-                  onClick={() => setPage(p)}
-                >
-                  {p}
-                </button>
-              ))}
-              <button
-                type="button"
-                className={styles.pageBtn}
-                disabled={page >= serverPagination.totalPages}
-                onClick={() =>
-                  setPage((p) =>
-                    Math.min(serverPagination.totalPages, p + 1),
-                  )
-                }
-              >
-                Вперёд →
-              </button>
-            </nav>
-          ) : null}
+          <AdminListPaginationBar pagination={pagination} onPageChange={setPage} />
         </>
       )}
     </div>

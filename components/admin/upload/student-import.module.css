@@ -160,3 +160,58 @@
     gap: 12px;
   }
 }
+
+:global(.admin-cabinet) .page {
+  padding: 23px 0 8px;
+  grid-template-columns: minmax(0,1fr);
+  color: var(--ds-text);
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+:global(.admin-cabinet) .header h2 { font-size: 21px; font-weight: 500; }
+:global(.admin-cabinet) .hint { color: var(--admin-muted); }
+:global(.admin-cabinet) .actions { gap: 13px; align-items: end; }
+:global(.admin-cabinet) .field {
+  color: var(--admin-muted);
+  font-size: 13px;
+  min-width: 0;
+  width: 100%;
+  max-width: min(100%, 460px);
+}
+:global(.admin-cabinet) .field input,
+:global(.admin-cabinet) .field select,
+:global(.admin-cabinet) .cell input {
+  border: 1px solid var(--admin-line);
+  color: var(--ds-text);
+  border-radius: 11px;
+  background: var(--admin-surface);
+  font-size: 14px;
+}
+:global(.admin-cabinet) .field input,
+:global(.admin-cabinet) .field select { padding: 10px 13px; min-width: 0; min-height: 44px; border-radius: 13px; }
+:global(.admin-cabinet) .notice {
+  border: 0;
+  background: var(--admin-soft);
+  border-radius: 16px;
+  font-size: 14px;
+}
+:global(.admin-cabinet) .panel { border-top: 1px solid var(--admin-line); padding-top: 20px; }
+:global(.admin-cabinet) .tableWrap { width: 100%; border: 1px solid var(--admin-line); border-radius: 17px; }
+:global(.admin-cabinet) .table th,
+:global(.admin-cabinet) .table th:first-child,
+:global(.admin-cabinet) .table td:first-child {
+  color: var(--admin-muted);
+  background: var(--admin-surface);
+  font-weight: 500;
+  font-size: 13px;
+}
+:global(.admin-cabinet) .table th:first-child { z-index: 2; }
+:global(.admin-cabinet) .table td { border-color: var(--admin-line); }
+:global(.admin-cabinet) .cell input:disabled { color: var(--admin-muted); background: transparent; }
+:global(.admin-cabinet) .cell input[aria-invalid="true"] { border-color: var(--ds-danger); background: var(--ds-danger-bg); }
+:global(.admin-cabinet) .error { color: color-mix(in srgb,var(--ds-danger) 75%,var(--ds-text)); }
+:global(.admin-cabinet) .progress { accent-color: var(--ds-accent); }
+:global(.admin-cabinet) .pages { flex-wrap: wrap; gap: 8px; align-items: center; }
+@media(max-width:700px) {
+  :global(.admin-cabinet) .field input, :global(.admin-cabinet) .field select { font-size: 16px; }
+}

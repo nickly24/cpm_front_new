@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import "@xyflow/react/dist/style.css";
 import "./globals.css";
+import "./admin-cabinet.css";
+import "./admin-management.css";
 
 export const metadata: Metadata = {
   title: "CPM",

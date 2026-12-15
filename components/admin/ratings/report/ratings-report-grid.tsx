@@ -1,7 +1,8 @@
 "use client";
 
-import reportStyles from "@/components/admin/attendance/report/report.module.css";
-import ratingReportStyles from "@/components/admin/ratings/report/ratings-report.module.css";
+import styles from "./ratings-report.module.css";
+import { ReportPicker } from "./report-picker";
+import { groupColumns, organizeColumns, type GridColumn } from "./report-columns";
 import type {
   RatingsReportColumn,
   RatingsReportSortDir,
@@ -15,8 +16,14 @@ import {
 } from "@/lib/admin/ratings-report-utils";
 import { buildReportGroupFilterOptions } from "@/lib/reports/report-group-filter";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowDown, ArrowUp, ArrowUpDown, X } from "lucide-react";
-import { useMemo, useRef } from "react";
+import {
+  ArrowDown, ArrowUp, ArrowUpDown, ChartNoAxesColumn, ChevronRight, ChevronsLeftRight, ChevronsRightLeft, ClipboardList, Columns3,
+  GraduationCap, NotebookPen, RotateCcw, School, Search, Users, X,
+} from "lucide-react";
+import {
+  memo, useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 
 export interface RatingsReportGridFilterOptions {
   classes: { value: string; label: string }[];
@@ -26,6 +33,7 @@ export interface RatingsReportGridFilterOptions {
 
 interface RatingsReportGridProps {
   students: RatingsReportStudent[];
+  showPlace?: boolean;
   columns: RatingsReportColumn[];
   valueMap: Map<string, RatingsReportValue>;
   sortKey: RatingsReportSortKey;
@@ -42,356 +50,362 @@ interface RatingsReportGridProps {
   filterOptions: RatingsReportGridFilterOptions | null;
 }
 
-function SortIcon({
-  active,
-  dir,
-}: {
-  active: boolean;
-  dir: RatingsReportSortDir;
-}) {
-  if (!active) return <ArrowUpDown size={11} aria-hidden />;
-  return dir === "asc" ? (
-    <ArrowUp size={11} aria-hidden />
-  ) : (
-    <ArrowDown size={11} aria-hidden />
-  );
+const sectionIcons = {
+  summary: ChartNoAxesColumn, homework: NotebookPen, exam: GraduationCap,
+  test: ClipboardList,
+};
+
+const narrowScreen = "(max-width: 640px)";
+function watchWidth(change: () => void) {
+  const query = window.matchMedia?.(narrowScreen);
+  query?.addEventListener("change", change);
+  return () => query?.removeEventListener("change", change);
+}
+const isNarrow = () => window.matchMedia?.(narrowScreen).matches ?? false;
+const desktop = () => false;
+
+const rowHeight = 44;
+const detailWidth = 112;
+function columnWidth(column: RatingsReportColumn) {
+  if (column.key === "sum_homework") return 164;
+  if (column.key === "sum_exams") return 110;
+  if (column.kind === "summary") return 90;
+  if (column.kind === "test_direction") return column.label.length > 24 ? 178 : 136;
+  return detailWidth;
 }
 
-function HeaderSelect({
-  value,
-  onChange,
-  options,
-  ariaLabel,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string }[];
-  ariaLabel: string;
+const shortDate = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+function subtitle(text: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const date = new Date(text);
+  return Number.isNaN(date.valueOf()) ? text : shortDate.format(date);
+}
+
+function columnTitle(column: GridColumn) {
+  if (column.key === "sum_homework") return "Домашние задания · Средний балл";
+  if (column.key === "sum_exams") return "Экзамены · Средний балл";
+  if (column.key === "sum_tests") return "Тесты · Средний балл";
+  if (column.kind === "test_direction") return `${column.label} · Средний балл за тесты`;
+  return [column.label, column.subtitle, column.group_label].filter(Boolean).join(" · ");
+}
+
+type Sorting = Pick<RatingsReportGridProps, "sortKey" | "sortDir" | "onSort">;
+function SortButton({ field, label, sorting }: {
+  field: RatingsReportSortKey;
+  label: string;
+  sorting: Sorting;
 }) {
+  const active = sorting.sortKey === field;
+  const Icon = !active ? ArrowUpDown : sorting.sortDir === "asc" ? ArrowUp : ArrowDown;
   return (
-    <select
-      className={reportStyles.headerSelect}
-      value={value}
-      aria-label={ariaLabel}
-      onChange={(event) => onChange(event.target.value)}
-      onClick={(event) => event.stopPropagation()}
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <button type="button" className={styles.sort} data-active={active} onClick={() => sorting.onSort(field)}>
+      {label}<Icon size={13} aria-hidden />
+    </button>
   );
 }
 
-function sectionClass(kind: RatingsReportColumn["kind"]): string {
-  if (kind === "homework") return ratingReportStyles.sectionHeaderHomework;
-  if (kind === "exam") return ratingReportStyles.sectionHeaderExam;
-  if (kind === "test_direction") return ratingReportStyles.sectionHeaderTestDirection;
-  if (kind === "test") return ratingReportStyles.sectionHeaderTest;
-  return ratingReportStyles.sectionHeaderSummary;
+function sortState(field: RatingsReportSortKey, sorting: Sorting) {
+  if (sorting.sortKey !== field) return undefined;
+  return sorting.sortDir === "asc" ? "ascending" : "descending";
 }
 
-function scoreCellClass(column: RatingsReportColumn, score: number | null): string {
-  const base = ratingReportStyles.scoreCell;
-  if (column.key === "sum_final") {
-    return `${base} ${ratingReportStyles.scoreCellFinal}`;
-  }
-  if (column.kind === "summary") {
-    return `${base} ${ratingReportStyles.scoreCellSummary}`;
-  }
-  if (column.kind === "test_direction") {
-    return `${base} ${ratingReportStyles.scoreCellDirection}`;
-  }
-  if (score != null && score > 0) {
-    return `${base} ${ratingReportStyles.scoreCellPositive}`;
-  }
-  return `${base} ${ratingReportStyles.scoreCellZero}`;
-}
-
-function groupColumns(columns: RatingsReportColumn[]) {
-  const groups: {
-    key: string;
-    kind: RatingsReportColumn["kind"];
-    label: string;
-    items: RatingsReportColumn[];
-  }[] = [];
-  for (const column of columns) {
-    const last = groups[groups.length - 1];
-    const groupKey = column.group_key ?? column.kind;
-    if (last && last.key === groupKey) {
-      last.items.push(column);
-      continue;
-    }
-    const label =
-      column.group_label ?? (column.kind === "summary"
-        ? "Сводка"
-        : column.kind === "homework"
-          ? "Домашние задания"
-          : column.kind === "exam"
-            ? "Экзамены"
-            : column.kind === "test_direction"
-              ? "Среднее по направлениям"
-              : "Тесты по направлениям");
-    groups.push({ key: groupKey, kind: column.kind, label, items: [column] });
-  }
-  return groups;
-}
+// The same widths drive the colgroup, virtualized score cells and jumps.
+// Keep all headings mounted so the sticky bands and table width never shift.
+const GridHeader = memo(function GridHeader({
+  columns, showPlace, target, expanded, onToggle, ...sorting
+}: Sorting & {
+  columns: GridColumn[];
+  showPlace: boolean;
+  target: string;
+  expanded: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+}) {
+  const groups = useMemo(() => groupColumns(columns), [columns]);
+  const hasTotal = columns.some(column => column.key === "sum_final");
+  return (
+    <thead>
+      <tr>
+        {showPlace && <th className={styles.place} scope="col" rowSpan={2}>Место</th>}
+        <th className={styles.name} scope="col" rowSpan={2} aria-sort={sortState("fio", sorting)}>
+          <SortButton field="fio" label="ФИО" sorting={sorting} />
+          {!hasTotal && <SortButton field="final" label="Итог" sorting={sorting} />}
+        </th>
+        <th className={styles.group} scope="col" rowSpan={2} aria-sort={sortState("group", sorting)}>
+          <SortButton field="group" label="Группа" sorting={sorting} />
+        </th>
+        <th scope="col" rowSpan={2} aria-sort={sortState("class", sorting)}>
+          <SortButton field="class" label="Класс" sorting={sorting} />
+        </th>
+        <th className={styles.school} scope="col" rowSpan={2} aria-sort={sortState("school", sorting)}>
+          <SortButton field="school" label="Школа" sorting={sorting} />
+        </th>
+        {groups.map(group => {
+          const Icon = sectionIcons[group.kind];
+          const parent = group.toggleKey;
+          const caption = <><Icon size={15} aria-hidden /><span>{group.label}</span></>;
+          return (
+            <th key={group.firstColumnKey} scope="colgroup" colSpan={group.count}
+              className={styles.band} data-kind={group.kind} title={group.label}>
+              {parent ? (
+                <button type="button" onClick={() => onToggle(parent)} aria-expanded={expanded.has(parent)}
+                  title={`${expanded.has(parent) ? "Свернуть" : "Развернуть"} · ${group.label}`}>
+                  {caption}{expanded.has(parent) && <ChevronsRightLeft size={14} aria-hidden />}
+                </button>
+              ) : <span>{caption}</span>}
+            </th>
+          );
+        })}
+      </tr>
+      <tr>
+        {columns.map((column, index) => (
+          <th key={column.key} data-index={index} scope="col" title={columnTitle(column)}
+            className={styles.column} data-target={target === column.key}
+            data-band={column.band} data-open={expanded.has(column.key)}
+            aria-sort={column.key === "sum_final" ? sortState("final", sorting) : undefined}>
+            {column.fold ? (
+              <button className={styles.fold} type="button" onClick={() => onToggle(column.key)}
+                aria-expanded={expanded.has(column.key)} aria-label={`${column.fold.name} · Средний балл`}
+                title={`${expanded.has(column.key) ? "Свернуть" : "Развернуть"} · ${column.fold.name} (${column.fold.count})`}>
+                <span>{column.label}</span>
+                <span className={styles.count}>{column.fold.count}<ChevronRight size={13} aria-hidden /></span>
+              </button>
+            ) : column.key === "sum_final" ? (
+              <SortButton field="final" label={column.label} sorting={sorting} />
+            ) : (
+              <>
+                <span>{column.label}</span>
+                {column.subtitle && <small>{subtitle(column.subtitle)}</small>}
+              </>
+            )}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+});
 
 export function RatingsReportGrid({
-  students,
-  columns,
-  valueMap,
-  sortKey,
-  sortDir,
-  onSort,
-  searchFio,
-  onSearchFioChange,
-  classFilter,
-  onClassFilterChange,
-  schoolFilter,
-  onSchoolFilterChange,
-  groupFilter,
-  onGroupFilterChange,
-  filterOptions,
+  students, showPlace = students.some(student => student.place !== undefined), columns: source, valueMap,
+  sortKey, sortDir, onSort, searchFio, onSearchFioChange, classFilter, onClassFilterChange,
+  schoolFilter, onSchoolFilterChange, groupFilter, onGroupFilterChange, filterOptions,
 }: RatingsReportGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const columnGroups = useMemo(() => groupColumns(columns), [columns]);
+  const narrow = useSyncExternalStore(watchWidth, isNarrow, desktop);
+  const placeWidth = showPlace ? (narrow ? 44 : 54) : 0;
+  const nameWidth = narrow ? 142 : 240;
+  const pinnedWidth = placeWidth + nameWidth;
+  const groupWidth = 118;
+  const classWidth = 70;
+  const schoolWidth = 116;
+  const profileWidth = pinnedWidth + groupWidth + classWidth + schoolWidth;
+  const [target, setTarget] = useState("all");
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  const allColumns = useMemo(() => organizeColumns(source), [source]);
+  const columns = useMemo(() => allColumns.filter(column =>
+    !column.parentKey || expanded.has(column.parentKey)
+  ), [allColumns, expanded]);
+  const foldKeys = useMemo(() => allColumns.filter(column => column.fold).map(column => column.key), [allColumns]);
+  const anyExpanded = foldKeys.some(key => expanded.has(key));
+  const foldLabel = anyExpanded ? "Свернуть всё" : "Развернуть всё";
+  const FoldIcon = anyExpanded ? ChevronsRightLeft : ChevronsLeftRight;
 
-  const rowVirtualizer = useVirtualizer({
+  const filters = useMemo(() => {
+    const groups = buildReportGroupFilterOptions(filterOptions?.groups ?? []);
+    groups[0].label = "Все группы";
+    return {
+      groups,
+      classes: [{ value: "all", label: "Все классы" }, ...(filterOptions?.classes ?? [])],
+      schools: [{ value: "all", label: "Все школы" }, ...(filterOptions?.schools ?? [])],
+    };
+  }, [filterOptions]);
+  const jumpOptions = useMemo(() => [
+    { value: "all", label: "В начало таблицы" },
+    ...allColumns.map(column => ({ value: column.key, label: columnTitle(column) })),
+  ], [allColumns]);
+  const filtered = Boolean(searchFio) || groupFilter !== "all" || classFilter !== "all" || schoolFilter !== "all";
+  function resetFilters() {
+    onSearchFioChange("");
+    onGroupFilterChange("all");
+    onClassFilterChange("all");
+    onSchoolFilterChange("all");
+  }
+
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [searchFio, classFilter, schoolFilter, groupFilter, sortKey, sortDir]);
+
+  const rows = useVirtualizer({
     count: students.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 40,
+    estimateSize: () => rowHeight,
     overscan: 12,
   });
+  const getColumnKey = useCallback((index: number) => columns[index].key, [columns]);
+  const scores = useVirtualizer({
+    horizontal: true,
+    count: columns.length,
+    getScrollElement: () => scrollRef.current,
+    getItemKey: getColumnKey,
+    paddingStart: profileWidth,
+    estimateSize: index => columnWidth(columns[index]),
+    overscan: 5,
+  });
+  // A jump may first have to mount a collapsed column. Measure only once
+  // the matching headings and virtualizer are using the same column list.
+  const [jump, setJump] = useState<{ key: string; toggle?: boolean } | null>(null);
+  const handledJump = useRef<typeof jump>(null);
+  useLayoutEffect(() => {
+    const pane = scrollRef.current;
+    if (!pane || !jump || handledJump.current === jump) return;
+    handledJump.current = jump;
+    const index = columns.findIndex(c => c.key === jump.key);
+    const header = pane.querySelector<HTMLElement>(`th[data-index="${index}"]`);
+    if (!header) {
+      pane.scrollLeft = 0;
+      return;
+    }
+    const start = header.offsetLeft - pinnedWidth;
+    if (!jump.toggle) {
+      pane.scrollLeft = start;
+      return;
+    }
+    // Keep the average in view and reveal up to three adjacent results.
+    // On a phone there may only be room for a single result under the sticky band.
+    const opening = expanded.has(jump.key);
+    const details = opening ? Math.min(3, columns[index].fold?.count ?? 0) : 0;
+    const room = pane.clientWidth - pinnedWidth;
+    const first = header.offsetLeft + header.offsetWidth;
+    if (details && room < header.offsetWidth + detailWidth) {
+      pane.scrollLeft = first - pinnedWidth;
+    } else {
+      const reveal = first + details * detailWidth - pane.clientWidth;
+      pane.scrollLeft = Math.min(start, Math.max(pane.scrollLeft, reveal));
+    }
+  }, [jump, columns, expanded, pinnedWidth]);
 
-  const virtualRows = rowVirtualizer.getVirtualItems();
-  const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
-  const paddingBottom =
-    virtualRows.length > 0
-      ? rowVirtualizer.getTotalSize() - virtualRows[virtualRows.length - 1].end
-      : 0;
+  function jumpToColumn(key: string) {
+    const parent = allColumns.find(column => column.key === key)?.parentKey;
+    if (parent) setExpanded(previous => new Set(previous).add(parent));
+    setTarget(key);
+    setJump({ key });
+  }
 
-  const classOptions = [
-    { value: "all", label: "Все" },
-    ...(filterOptions?.classes ?? []),
-  ];
-  const schoolOptions = [
-    { value: "all", label: "Все" },
-    ...(filterOptions?.schools ?? []),
-  ];
-  const groupOptions = buildReportGroupFilterOptions(filterOptions?.groups ?? []);
+  const toggle = useCallback((key: string) => {
+    const next = new Set(expanded);
+    if (next.has(key)) {
+      next.delete(key);
+      if (allColumns.find(column => column.key === target)?.parentKey === key) setTarget(key);
+    } else {
+      next.add(key);
+    }
+    setJump({ key, toggle: true });
+    setExpanded(next);
+  }, [expanded, allColumns, target]);
 
-  const showPlace = students.some(student => student.place !== undefined);
-  const fixedColSpan = showPlace ? 5 : 4;
-  const colSpan = fixedColSpan + columns.length;
+  function toggleAll() {
+    setExpanded(new Set(anyExpanded ? [] : foldKeys));
+    setTarget("all");
+    setJump({ key: "all" });
+  }
+
+  const virtualColumns = scores.getVirtualItems();
+  const startColumn = virtualColumns[0]?.index ?? 0;
+  const endColumn = (virtualColumns.at(-1)?.index ?? -1) + 1;
+  const visibleColumns = columns.slice(startColumn, endColumn);
+  const virtualRows = rows.getVirtualItems();
+  const paddingTop = virtualRows[0]?.start ?? 0;
+  const paddingBottom = rows.getTotalSize() - (virtualRows.at(-1)?.end ?? 0);
+  const colSpan = (showPlace ? 5 : 4) + columns.length;
 
   return (
-    <div ref={scrollRef} className={reportStyles.gridWrap}>
-      <table className={reportStyles.gridTable}>
-        <thead>
-          <tr>
-            <th className={reportStyles.colGroup} rowSpan={2}>
-              <div className={reportStyles.headerStack}>
-                <button
-                  type="button"
-                  className={`${reportStyles.headerBtn} ${sortKey === "group" ? reportStyles.headerBtnActive : ""}`}
-                  onClick={() => onSort("group")}
-                >
-                  Группа
-                  <SortIcon active={sortKey === "group"} dir={sortDir} />
-                </button>
-                <HeaderSelect
-                  value={groupFilter}
-                  onChange={onGroupFilterChange}
-                  options={groupOptions}
-                  ariaLabel="Фильтр по группе"
-                />
-              </div>
-            </th>
-            <th className={reportStyles.colClass} rowSpan={2}>
-              <div className={reportStyles.headerStack}>
-                <button
-                  type="button"
-                  className={`${reportStyles.headerBtn} ${sortKey === "class" ? reportStyles.headerBtnActive : ""}`}
-                  onClick={() => onSort("class")}
-                >
-                  Класс
-                  <SortIcon active={sortKey === "class"} dir={sortDir} />
-                </button>
-                <HeaderSelect
-                  value={classFilter}
-                  onChange={onClassFilterChange}
-                  options={classOptions}
-                  ariaLabel="Фильтр по классу"
-                />
-              </div>
-            </th>
-            <th className={reportStyles.colSchool} rowSpan={2}>
-              <div className={reportStyles.headerStack}>
-                <button
-                  type="button"
-                  className={`${reportStyles.headerBtn} ${sortKey === "school" ? reportStyles.headerBtnActive : ""}`}
-                  onClick={() => onSort("school")}
-                >
-                  Школа
-                  <SortIcon active={sortKey === "school"} dir={sortDir} />
-                </button>
-                <HeaderSelect
-                  value={schoolFilter}
-                  onChange={onSchoolFilterChange}
-                  options={schoolOptions}
-                  ariaLabel="Фильтр по школе"
-                />
-              </div>
-            </th>
-            <th className={reportStyles.colFio} rowSpan={2}>
-              <div className={reportStyles.headerStack}>
-                <button
-                  type="button"
-                  className={`${reportStyles.headerBtn} ${reportStyles.headerFioSort} ${sortKey === "fio" ? reportStyles.headerBtnActive : ""}`}
-                  onClick={() => onSort("fio")}
-                >
-                  ФИО
-                  <SortIcon active={sortKey === "fio"} dir={sortDir} />
-                </button>
-                <div className={reportStyles.headerSearchWrap}>
-                  <input
-                    type="text"
-                    className={reportStyles.headerSearch}
-                    value={searchFio}
-                    placeholder="Поиск…"
-                    aria-label="Поиск по ФИО"
-                    onChange={(event) => onSearchFioChange(event.target.value)}
-                  />
-                  {searchFio ? (
-                    <button
-                      type="button"
-                      className={reportStyles.headerSearchClear}
-                      aria-label="Очистить поиск"
-                      onClick={() => onSearchFioChange("")}
-                    >
-                      <X size={12} aria-hidden />
-                    </button>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  className={`${reportStyles.headerBtn} ${sortKey === "final" ? reportStyles.headerBtnActive : ""}`}
-                  onClick={() => onSort("final")}
-                >
-                  Итог
-                  <SortIcon active={sortKey === "final"} dir={sortDir} />
-                </button>
-              </div>
-            </th>
-            {showPlace ? <th rowSpan={2} style={{minWidth:64}}>Место</th> : null}
-            {columnGroups.map((group) => (
-              <th
-                key={group.key}
-                colSpan={group.items.length}
-                className={sectionClass(group.kind)}
-              >
-                {group.label}
-              </th>
-            ))}
-          </tr>
-          <tr>
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                className={`${column.kind === "test_direction" ? ratingReportStyles.colDirectionScore : ratingReportStyles.colScore} ${sectionClass(column.kind)}`}
-                title={column.subtitle ? `${column.label} · ${column.subtitle}` : column.label}
-              >
-                <div className={ratingReportStyles.columnHeaderStack}>
-                  <span className={ratingReportStyles.columnHeaderTitle}>
-                    {column.label}
-                  </span>
-                  {column.subtitle ? (
-                    <span className={ratingReportStyles.columnHeaderSubtitle}>
-                      {column.subtitle}
-                    </span>
-                  ) : null}
-                </div>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {students.length === 0 ? (
-            <tr>
-              <td colSpan={colSpan}>
-                <div className={ratingReportStyles.emptyReport}>
-                  Нет учеников по выбранным фильтрам
-                </div>
-              </td>
-            </tr>
-          ) : (
-            <>
-              {paddingTop > 0 ? (
-                <tr aria-hidden>
-                  <td colSpan={colSpan} style={{ height: paddingTop, padding: 0, border: "none" }} />
-                </tr>
-              ) : null}
-              {virtualRows.map((virtualRow) => {
-                const student = students[virtualRow.index];
-                return (
-                  <tr key={student.student_id} data-index={virtualRow.index}>
-                    <td className={`${reportStyles.colGroup} ${reportStyles.frozenCellMuted}`}>
-                      <span className={reportStyles.frozenCellInner}>
-                        {student.group_name ?? "—"}
-                      </span>
-                    </td>
-                    <td className={reportStyles.colClass}>
-                      <span className={reportStyles.frozenCellInner}>
-                        {student.class ?? "—"}
-                      </span>
-                    </td>
-                    <td className={`${reportStyles.colSchool} ${reportStyles.frozenCellMuted}`}>
-                      <span className={reportStyles.frozenCellInner}>
-                        {student.school_short_name ?? student.school_name ?? "—"}
-                      </span>
-                    </td>
-                    <td className={`${reportStyles.colFio} ${reportStyles.frozenCellFio}`} title={student.full_name}>
-                      <span className={reportStyles.frozenCellInner}>
-                        {student.full_name}
-                      </span>
-                    </td>
-                    {showPlace ? <td style={{textAlign:"center"}}>{student.place ?? "—"}</td> : null}
-                    {columns.map((column) => {
-                      const cell = valueMap.get(
-                        valueMapKey(student.student_id, column.key),
-                      );
-                      const score = cell?.score ?? null;
-                      return (
-                        <td
-                          key={column.key}
-                          className={column.kind === "test_direction" ? ratingReportStyles.colDirectionScore : ratingReportStyles.colScore}
-                          title={
-                            cell?.status
-                              ? `${formatScore(score)} · ${cell.status}`
-                              : formatScore(score)
-                          }
-                        >
-                          <div className={scoreCellClass(column, score)}>
-                            {formatScore(score)}
-                          </div>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-              {paddingBottom > 0 ? (
-                <tr aria-hidden>
-                  <td colSpan={colSpan} style={{ height: paddingBottom, padding: 0, border: "none" }} />
-                </tr>
-              ) : null}
-            </>
+    <>
+      <div role="group" aria-label="Фильтры отчёта" className={styles.filters}>
+        <div className={styles.search}>
+          <Search size={17} aria-hidden />
+          <input type="text" aria-label="Поиск по ФИО" placeholder={narrow ? "ФИО или ID" : "Поиск по ФИО или ID"}
+            value={searchFio} onChange={event => onSearchFioChange(event.target.value)} />
+          {searchFio && (
+            <button type="button" aria-label="Очистить поиск" onClick={() => onSearchFioChange("")}>
+              <X size={16} aria-hidden />
+            </button>
           )}
-        </tbody>
-      </table>
-    </div>
+        </div>
+        <div className={styles.selects}>
+          <ReportPicker label="Фильтр по группе" icon={Users} options={filters.groups}
+            value={groupFilter} onChange={onGroupFilterChange} />
+          <ReportPicker label="Фильтр по классу" icon={GraduationCap} options={filters.classes}
+            value={classFilter} onChange={onClassFilterChange} />
+          <ReportPicker label="Фильтр по школе" icon={School} options={filters.schools}
+            value={schoolFilter} onChange={onSchoolFilterChange} />
+        </div>
+        <button type="button" className={styles.iconButton} title="Сбросить фильтры" aria-label="Сбросить фильтры"
+          onClick={resetFilters} disabled={!filtered}>
+          <RotateCcw size={16} aria-hidden />
+        </button>
+        <div className={styles.jump}>
+          {foldKeys.length > 0 && (
+            <button type="button" className={styles.iconButton} aria-label={foldLabel} title={foldLabel} onClick={toggleAll}>
+              <FoldIcon size={18} aria-hidden />
+            </button>
+          )}
+          <ReportPicker label="Перейти к столбцу" placeholder="К столбцу" icon={Columns3}
+            options={jumpOptions} value={target} onChange={jumpToColumn} />
+        </div>
+      </div>
+      <div ref={scrollRef} className={styles.viewport} tabIndex={0} role="region" aria-label="Результаты учеников"
+        style={{ "--place": `${placeWidth}px`, "--pinned": `${pinnedWidth}px`, "--row": `${rowHeight}px` } as CSSProperties}>
+        <table className={styles.grid} style={{ width: scores.getTotalSize() || profileWidth }}>
+          <colgroup>
+            {showPlace && <col style={{ width: placeWidth }} />}
+            <col style={{ width: nameWidth }} />
+            <col style={{ width: groupWidth }} />
+            <col style={{ width: classWidth }} />
+            <col style={{ width: schoolWidth }} />
+            {columns.map(column => <col key={column.key} style={{ width: columnWidth(column) }} />)}
+          </colgroup>
+          <GridHeader columns={columns} showPlace={showPlace} sortKey={sortKey} sortDir={sortDir}
+            onSort={onSort} target={target} expanded={expanded} onToggle={toggle} />
+          <tbody>
+            {paddingTop > 0 && (
+              <tr aria-hidden><td colSpan={colSpan} style={{ height: paddingTop }} /></tr>
+            )}
+            {virtualRows.map(row => {
+              const student = students[row.index];
+              const school = student.school_short_name ?? student.school_name;
+              return (
+                <tr key={student.student_id} data-index={row.index}>
+                  {showPlace && (
+                    <td className={styles.place}><span data-place={student.place}>{student.place ?? "—"}</span></td>
+                  )}
+                  <td className={styles.name} title={student.full_name}><span>{student.full_name}</span></td>
+                  <td className={styles.group}><span title={student.group_name ?? undefined}>{student.group_name ?? "—"}</span></td>
+                  <td>{student.class ?? "—"}</td>
+                  <td className={styles.school}><span title={student.school_name ?? school ?? undefined}>{school ?? "—"}</span></td>
+                  {startColumn > 0 && <td aria-hidden colSpan={startColumn} />}
+                  {visibleColumns.map(column => {
+                    const cell = valueMap.get(valueMapKey(student.student_id, column.key));
+                    const label = formatScore(cell?.score);
+                    return (
+                      <td key={column.key} title={cell?.status ? `${label} · ${cell.status}` : label}
+                        data-kind={column.key === "sum_final" ? "final" : column.kind} data-target={target === column.key}
+                        data-open={expanded.has(column.key)} data-band={column.band} data-empty={cell?.score == null} data-zero={cell?.score === 0}>
+                        <div>{label}</div>
+                      </td>
+                    );
+                  })}
+                  {endColumn < columns.length && <td aria-hidden colSpan={columns.length - endColumn} />}
+                </tr>
+              );
+            })}
+            {paddingBottom > 0 && (
+              <tr aria-hidden><td colSpan={colSpan} style={{ height: paddingBottom }} /></tr>
+            )}
+          </tbody>
+        </table>
+        {students.length === 0 && (
+          <div className={styles.emptyReport} role="status">Нет учеников по выбранным фильтрам</div>
+        )}
+      </div>
+    </>
   );
 }

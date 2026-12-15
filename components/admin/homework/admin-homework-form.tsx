@@ -20,7 +20,7 @@ import {
   emptyAdminHomeworkForm,
   homeworkToFormData,
 } from "@/lib/admin/admin-homework-utils";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 
 type FormMode = "create" | "edit" | "view";
 
@@ -40,20 +40,15 @@ export function AdminHomeworkForm({
   onSaved,
 }: AdminHomeworkFormProps) {
   useContextGuard(mode !== "view");
-  const { names: typeNames, error: typeError } = useHomeworkTypes();
+  const { names: typeNames, error: typeError } = useHomeworkTypes(mode !== "view");
   const publishedId = useId();
   const isReadOnly = mode === "view";
-  const [form, setForm] = useState<AdminHomeworkFormData>(emptyAdminHomeworkForm);
+  const [draft, setForm] = useState<AdminHomeworkFormData>(() =>
+    mode === "edit" && editingHomework ? homeworkToFormData(editingHomework) : emptyAdminHomeworkForm(),
+  );
+  const form = isReadOnly && editingHomework ? homeworkToFormData(editingHomework) : draft;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (editingHomework && (mode === "edit" || mode === "view")) {
-      setForm(homeworkToFormData(editingHomework));
-    } else if (mode === "create") {
-      setForm(emptyAdminHomeworkForm());
-    }
-  }, [editingHomework, mode]);
 
   const title =
     mode === "view"

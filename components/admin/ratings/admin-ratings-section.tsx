@@ -6,7 +6,6 @@ import { hasPendingRatingCommands } from "@/lib/bff/ratings-shared";
 import { EditOnly } from "@/components/admin/admin-section-access";
 
 import { AdminRatingDetailsView } from "@/components/admin/ratings/admin-rating-details-view";
-import { RatingFreshnessNotice } from "@/components/exams-v2/rating-freshness";
 import { useAdminRatingFeed } from "@/lib/ratings/use-admin-rating-feed";
 import { AdminRatingJobsTab } from "@/components/admin/ratings/admin-rating-jobs-tab";
 import { AdminRatingRecalcPanel } from "@/components/admin/ratings/admin-rating-recalc-panel";
@@ -18,20 +17,13 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { canAccessSection } from "@/lib/auth/admin-access";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  fetchRatingVersions,
   pendingRatingCommand,
   startRatingRecalc,
 } from "@/lib/admin/admin-ratings-api";
-import type { AdminRatingsTab, RatingRecalcJob } from "@/lib/admin/admin-ratings-types";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useCabinetChrome } from "@/contexts/cabinet-chrome-context";
-import { Calculator, RefreshCw, TableProperties } from "lucide-react";
+import { ArrowLeft, Calculator, History, TableProperties } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-const TABS: { id: AdminRatingsTab; label: string }[] = [
-  { id: "ratings", label: "Рейтинг" },
-  { id: "jobs", label: "Журнал пересчётов" },
-];
 
 function placeClass(place: number): string {
   if (place === 1) return ratingStyles.place1;
@@ -46,15 +38,13 @@ export function AdminRatingsSection() {
     ? user?.role === "admin" && user.organization_admin === true || user?.role === "staff_admin" && user.permissions?.ratings?.view === true && user.permissions?.ratings?.edit === true
     : canAccessSection(user, "ratings", "edit");
 
-  const [tab, setTab] = useState<AdminRatingsTab>("ratings");
+  const [showJobs, setShowJobs] = useState(false);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
   const [showRecalc, setShowRecalc] = useState(false);
   const [jobsRefreshToken, setJobsRefreshToken] = useState(0);
   const [recalcBusy, setRecalcBusy] = useState(false);
   const [hasActiveJob, setHasActiveJob] = useState(false);
-  const [versions, setVersions] = useState<RatingRecalcJob[]>([]);
-  const [version, setVersion] = useState("");
   const [, setCommandRefresh] = useState(0);
   const pendingStart = BFF_DEV ? pendingRatingCommand() : null;
   useContextGuard(BFF_DEV && (showRecalc || recalcBusy || hasPendingRatingCommands()));
@@ -64,7 +54,8 @@ export function AdminRatingsSection() {
     version?: string;
     studentName?: string;
   } | null>(null);
-  const [showReport, setShowReport] = useState(false);
+  const [reportSelection, setReportSelection] = useState<{ version?: string } | null>(null);
+  const showReport = reportSelection !== null;
   const { setImmersive } = useCabinetChrome();
 
   useEffect(() => {
@@ -73,37 +64,27 @@ export function AdminRatingsSection() {
   }, [showReport, setImmersive]);
 
   const scope = `${user?.account_id}:${user?.organization_id}:${user?.division_id}`;
-  const feed = useAdminRatingFeed(scope, version, debouncedSearch.trim());
-  const { rows: ratings, freshness, loading, error, reload: loadRatings, loadingMore, moreError, total, loadMore } = feed;
+  const feed = useAdminRatingFeed(scope, "", debouncedSearch.trim());
+  const { rows: ratings, loading, error, reload: loadRatings, loadingMore, moreError, total, loadMore } = feed;
   const loadMoreSentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const target = loadMoreSentinel.current;
-    if (!target || details || showReport || tab !== "ratings" || loading || loadingMore || moreError || ratings.length >= total || typeof IntersectionObserver === "undefined") return;
+    if (!target || details || showReport || showJobs || loading || loadingMore || moreError || ratings.length >= total || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) void loadMore();
     }, { rootMargin: "300px" });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [details, showReport, tab, loading, loadingMore, moreError, total, loadMore, ratings.length]);
-  const loadVersions = useCallback(async () => {
-    if (!BFF_DEV) return;
-    try { setVersions(await fetchRatingVersions()); } catch { /* Table requests surface access and transport failures. */ }
-  }, []);
-  const onPublished = useCallback(() => { void loadRatings(); void loadVersions(); }, [loadRatings, loadVersions]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {void loadVersions();}, 0);
-    return () => window.clearTimeout(timer);
-  }, [loadVersions]);
+  }, [details, showReport, showJobs, loading, loadingMore, moreError, total, loadMore, ratings.length]);
 
   const filtered = ratings;
 
   useEffect(() => {
     if (!hasActiveJob && jobsRefreshToken > 0) {
-      const timer = window.setTimeout(() => { void loadRatings(); void loadVersions(); }, 0);
+      const timer = window.setTimeout(loadRatings, 0);
       return () => window.clearTimeout(timer);
     }
-  }, [hasActiveJob, jobsRefreshToken, loadRatings, loadVersions]);
+  }, [hasActiveJob, jobsRefreshToken, loadRatings]);
 
   const handleStartRecalc = async (payload: {
     date_from: string;
@@ -113,7 +94,7 @@ export function AdminRatingsSection() {
     try {
       await startRatingRecalc(payload);
       setJobsRefreshToken((value) => value + 1);
-      setTab("jobs");
+      setShowJobs(true);
       setHasActiveJob(true);
     } finally {
       setRecalcBusy(false);
@@ -121,8 +102,8 @@ export function AdminRatingsSection() {
     }
   };
 
-  if (showReport) {
-    return <RatingsReportWorkspace version={version || feed.publication?.version_id} onBack={() => setShowReport(false)} />;
+  if (reportSelection) {
+    return <RatingsReportWorkspace version={reportSelection.version} onBack={() => setReportSelection(null)} />;
   }
 
   if (details) {
@@ -137,26 +118,34 @@ export function AdminRatingsSection() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${ratingStyles.catalog}`}>
       <header className={styles.pageHeader}>
         <div>
-          <h1 className={styles.pageTitle}>Рейтинг</h1>
-          <p className={ratingStyles.pageSubtitle}>
-            Таблица успеваемости и журнал фоновых пересчётов.
-          </p>
+          <h1 className={styles.pageTitle}>{showJobs ? "Журнал пересчётов" : "Рейтинг"}</h1>
+          {!showJobs && (
+            <p className={ratingStyles.pageSubtitle}>
+              Таблица успеваемости и журнал фоновых пересчётов.
+            </p>
+          )}
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-          <Button type="button" variant="ghost" onClick={() => {void loadRatings(); void loadVersions(); setJobsRefreshToken(v => v + 1);}}>
-            <RefreshCw size={16} style={{ marginRight: 6 }} />
-            Обновить
+        <div className={ratingStyles.actions}>
+          <Button
+            type="button"
+            variant="ghost"
+            title={showJobs ? "К рейтингу" : "Журнал пересчётов"}
+            onClick={() => setShowJobs(value => !value)}
+          >
+            {showJobs ? <ArrowLeft size={16} aria-hidden /> : <History size={16} aria-hidden />}
+            {showJobs ? "К рейтингу" : "Журнал"}
+            {!showJobs && hasActiveJob && <span className={ratingStyles.activeJob} aria-hidden />}
           </Button>
           <Button
             type="button"
             variant="ghost"
-            onClick={() => setShowReport(true)}
+            onClick={() => setReportSelection({ version: feed.publication?.version_id })}
             disabled={!BFF_DEV && ratings.length === 0}
           >
-            <TableProperties size={16} style={{ marginRight: 6 }} />
+            <TableProperties size={16} aria-hidden />
             Отчёт
           </Button>
           {isAdmin ? (
@@ -165,48 +154,21 @@ export function AdminRatingsSection() {
               onClick={() => setShowRecalc(true)}
               disabled={(hasActiveJob && !pendingStart) || recalcBusy}
             >
-              <Calculator size={16} style={{ marginRight: 6 }} />
+              <Calculator size={16} aria-hidden />
               {pendingStart ? "Повторить запрос" : hasActiveJob ? "Пересчёт выполняется…" : "Пересчитать"}
             </Button></EditOnly>
           ) : null}
         </div>
       </header>
 
-      {feed.checking ? <p role="status" className={ratingStyles.pageSubtitle}>Проверяем актуальность источников…</p> : null}
-      <RatingFreshnessNotice value={freshness ? { ...freshness, activeJobId: hasActiveJob ? "active" : null } : null} />
-      {BFF_DEV && version ? <p className={ratingStyles.pageSubtitle}>Показана сохранённая публикация. Новые исходные данные не меняют её оценки.</p> : null}
-      {BFF_DEV ? <div className={styles.filters}>
-        <label>Опубликованная версия <select aria-label="Опубликованная версия" value={version} onChange={event => setVersion(event.target.value)}>
-          <option value="">Последняя версия</option>
-          {versions.map(job => <option key={job.id} value={job.id}>№{job.revision} · {job.date_from} — {job.date_to}</option>)}
-        </select></label>
-        {feed.publication?.as_of ? <span>Данные на {new Date(feed.publication.as_of).toLocaleString("ru-RU")}</span> : null}
-      </div> : null}
-
-      <div className={ratingStyles.sectionTabs}>
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`${styles.directionTab} ${tab === item.id ? styles.directionTabActive : ""}`}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-            {item.id === "jobs" && hasActiveJob ? " •" : ""}
-          </button>
-        ))}
-      </div>
-
-      {tab === "ratings" ? (
+      {!showJobs ? (
         <>
-          <div className={styles.filters}>
-            <input
-              className={styles.searchInput}
-              placeholder="Поиск по имени, группе, классу…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
+          <input
+            className={`${styles.searchInput} ${ratingStyles.search}`}
+            placeholder="Поиск по имени, группе, классу…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
 
           {loading ? <LoadingState label="Загрузка рейтинга…" variant="panel" /> : null}
           {error ? <p className={styles.errorText}>{error}</p> : null}
@@ -232,7 +194,7 @@ export function AdminRatingsSection() {
           ) : null}
 
           {!loading && filtered.length > 0 ? (
-            <div className={styles.tableWrap}>
+            <div className={`${styles.tableWrap} ${ratingStyles.results}`}>
               <table className={styles.dataTable}>
                 <thead>
                   <tr>
@@ -298,8 +260,8 @@ export function AdminRatingsSection() {
           </div> : null}
         </>
       ) : null}
-      <div hidden={tab !== "jobs"}>
-        <AdminRatingJobsTab refreshToken={jobsRefreshToken} canEdit={isAdmin} onActiveChange={setHasActiveJob} onCommandsChange={onCommandsChange} onPublished={onPublished} />
+      <div hidden={!showJobs}>
+        <AdminRatingJobsTab refreshToken={jobsRefreshToken} canEdit={isAdmin} onActiveChange={setHasActiveJob} onCommandsChange={onCommandsChange} onPublished={loadRatings} />
       </div>
 
       {showRecalc ? (

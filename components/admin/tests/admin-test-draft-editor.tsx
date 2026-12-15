@@ -3006,7 +3006,7 @@ function AdminTestDraftEditorInner({
             <ArrowLeft size={20} />
           </button>
           <div className={styles.titleBlock}>
-            <h1>{draft.title || "Без названия"}</h1>
+            <h1 title={draft.title || "Без названия"}>{draft.title || "Без названия"}</h1>
             <p>
               {isTestPersistence ? "Редактирование теста · " : ""}
               {sortedQuestions.filter((question) => !question.markedForDeletion).length} вопросов

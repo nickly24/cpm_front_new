@@ -24,7 +24,7 @@ export function buildRatingsReportWorkbook(report: RatingsReportData, students: 
     const freshness = report.ratingFreshness;
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
       ["Версия", report.versionId ?? ""], ["Начало периода", report.period?.date_from ?? ""], ["Конец периода", report.period?.date_to ?? ""],
-      ["Данные на", freshness?.asOf ?? ""], ["Ревизия", freshness?.calculatedRevision ?? ""], ["Актуальность", freshness?.isStale ? "Требуется пересчёт" : "Актуален"],
+      ["Данные на", freshness?.asOf ?? report.period?.calculated_at ?? ""], ["Ревизия", freshness?.calculatedRevision ?? report.revision ?? ""], ["Актуальность", !freshness ? "Проверяется" : freshness.reason === "source_unavailable" ? "Не удалось проверить" : freshness.isStale ? "Требуется пересчёт" : "Актуален"],
       ["Причина", freshness?.reason ?? ""], ["Экзамены", freshness?.examsMode ?? ""], ["Внешние тесты", freshness?.externalTestsMode ?? ""],
     ]), "Версия");
   }

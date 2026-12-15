@@ -1,15 +1,18 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import styles from "@/components/admin/tests/admin-tests.module.css";
 import type { AdminListPagination } from "@/lib/admin/admin-tests-monitoring-types";
 
 interface AdminListPaginationBarProps {
   pagination: AdminListPagination;
+  compact?: boolean;
   onPageChange: (page: number) => void;
 }
 
 export function AdminListPaginationBar({
   pagination,
+  compact,
   onPageChange,
 }: AdminListPaginationBarProps) {
   if (pagination.totalPages <= 1) {
@@ -30,14 +33,16 @@ export function AdminListPaginationBar({
       <button
         type="button"
         className={styles.pageBtn}
+        aria-label="← Назад"
         disabled={!pagination.hasPrev}
         onClick={() => onPageChange(pagination.page - 1)}
       >
-        ← Назад
+        {compact ? <ChevronLeft size={18} aria-hidden /> : "← Назад"}
       </button>
       {pages.map((page) => (
         <button
           key={page}
+          aria-current={pagination.page === page ? "page" : undefined}
           type="button"
           className={`${styles.pageNum} ${pagination.page === page ? styles.pageNumActive : ""}`}
           onClick={() => onPageChange(page)}
@@ -48,13 +53,16 @@ export function AdminListPaginationBar({
       <button
         type="button"
         className={styles.pageBtn}
+        aria-label="Вперёд →"
         disabled={!pagination.hasNext}
         onClick={() => onPageChange(pagination.page + 1)}
       >
-        Вперёд →
+        {compact ? <ChevronRight size={18} aria-hidden /> : "Вперёд →"}
       </button>
       <span className={styles.paginationMeta}>
-        {pagination.total} записей
+        {compact
+          ? `${(pagination.page - 1) * pagination.limit + 1}–${Math.min(pagination.page * pagination.limit, pagination.total)} из ${pagination.total}`
+          : `${pagination.total} записей`}
       </span>
     </nav>
   );

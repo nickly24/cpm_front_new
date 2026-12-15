@@ -803,3 +803,74 @@
 .reportBackRow {
   margin-top: var(--ds-space-4);
 }
+
+/* Administrative import controls and journal. */
+:global(.admin-cabinet) .page { margin-top: 20px; min-width: 0; }
+:global(.admin-cabinet) .pageHeader {
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:global(.admin-cabinet) .pageHeader > div { flex: 1 1 280px; }
+:global(.admin-cabinet) .hint { color: var(--admin-muted); max-width: 84ch; overflow-wrap: anywhere; }
+:global(.admin-cabinet) .typeListHorizontal {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,254px),1fr));
+  gap: 10px;
+}
+:global(.admin-cabinet) .typeListHorizontal .typeCard {
+  background: var(--admin-surface);
+  padding: 15px 16px;
+  border-radius: 17px;
+  border-color: var(--admin-line);
+  min-height: 90px;
+}
+:global(.admin-cabinet) .typeCardHead { flex-wrap: wrap; width: 100%; overflow-wrap: anywhere; }
+:global(.admin-cabinet) .typeCardLabel { font-weight: 500; }
+:global(.admin-cabinet) .badgeReady { color: var(--admin-ink); }
+:global(.admin-cabinet) .typeListHorizontal .typeCardActive,
+:global(.admin-cabinet) .typeListHorizontal .typeCard:hover:not(:disabled) {
+  background: var(--admin-soft);
+  border-color: var(--ds-accent);
+  box-shadow: none;
+}
+:global(.admin-cabinet) .main, :global(.admin-cabinet) .previewWrap {
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--admin-line);
+  padding: 24px 0;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+:global(.admin-cabinet) .mainTitle { font-weight: 500; }
+:global(.admin-cabinet) .main > button { align-self: flex-start; }
+:global(.admin-cabinet) .metaField { font-weight: 400; }
+:global(.admin-cabinet) .metaField > select,
+:global(.admin-cabinet) .metaField > input {
+  border-color: var(--admin-line);
+  border-radius: 13px;
+  background: var(--admin-surface);
+  font-size: 14px;
+  max-width: 590px;
+  min-width: 0;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+:global(.admin-cabinet) .previewTable thead th {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  background: var(--admin-surface);
+  color: var(--admin-muted);
+}
+:global(.admin-cabinet) .previewTable td { padding: 14px 12px; }
+:global(.admin-cabinet) .previewErrorText { color: color-mix(in srgb,var(--ds-danger) 75%,var(--ds-text)); }
+@media(max-width:700px) {
+  :global(.admin-cabinet) .page { gap: 16px; }
+  :global(.admin-cabinet) .metaField > select,
+  :global(.admin-cabinet) .metaField > input { font-size: 16px; }
+  :global(.admin-cabinet) .typeListHorizontal .typeCard { min-height: 0; }
+}

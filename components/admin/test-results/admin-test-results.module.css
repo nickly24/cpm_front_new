@@ -198,3 +198,26 @@
   line-height: 1.45;
   color: var(--ds-text-secondary);
 }
+
+:global(.admin-cabinet) .pageSubtitle { color:var(--admin-muted); margin:0; }
+:global(.admin-cabinet) .studentRow:hover { background:var(--admin-hover); }
+:global(.admin-cabinet) .studentAvatar { width:38px; height:38px; font-size:14px; font-weight:500; background:var(--admin-soft); color:var(--admin-ink); }
+:global(.admin-cabinet) .studentRow:nth-child(odd) .studentAvatar { color:var(--admin-violet); background:color-mix(in srgb,var(--admin-violet) 16%,transparent); }
+:global(.admin-cabinet) .studentRow:nth-child(3n) .studentAvatar { color:color-mix(in srgb,#14b88e 65%,var(--ds-text)); background:#23cb9623; }
+:global(.admin-cabinet) .studentLink { font-size:15px; font-weight:500; overflow-wrap:anywhere; }
+:global(.admin-cabinet) .sessionsGrid { display:flex; flex-direction:column; gap:0; border-top:1px solid var(--admin-line); }
+:global(.admin-cabinet) .sessionCard {
+  min-width:0; padding:18px 14px; gap:6px; border:0; border-bottom:1px solid var(--admin-line);
+  border-radius:0; background:transparent; box-shadow:none;
+}
+:global(.admin-cabinet) .sessionCard:hover { background:var(--admin-hover); }
+:global(.admin-cabinet) .sessionCardActive { background:var(--admin-soft); box-shadow:inset 3px 0 var(--ds-accent); }
+:global(.admin-cabinet) .sessionTitle { font-size:16px; font-weight:500; }
+:global(.admin-cabinet) .sessionMeta { flex-flow:row wrap; gap:5px 20px; color:var(--admin-muted); }
+:global(.admin-cabinet) .statCard { border-radius:16px; background:var(--admin-surface); }
+:global(.admin-cabinet) .statLabel { text-transform:none; font-weight:400; color:var(--admin-muted); letter-spacing:0; font-size:13px; }
+:global(.admin-cabinet) .statValue { font-size:22px; font-weight:500; }
+:global(.admin-cabinet) .emptyState { border:0; padding-block:54px; background:none; }
+:global(html.dark .admin-cabinet) .scoreGood { color:#8ddcb2; }
+:global(html.dark .admin-cabinet) .scoreMid { color:#ffbf7b; }
+:global(html.dark .admin-cabinet) .scoreLow { color:#ff969c; }

@@ -4,6 +4,7 @@ import { CoreCreateRecovery, CoreEditOnly, CoreReadOnlyControl } from "@/compone
 
 import { AdminListPaginationBar } from "@/components/admin/tests/admin-list-pagination";
 import styles from "@/components/admin/tests/admin-tests.module.css";
+import { DirectoryPerson } from "./directory-person";
 import userStyles from "@/components/admin/users/admin-users.module.css";
 import { AdminStudentPanel } from "@/components/admin/users/admin-student-panel";
 import { AdminStudentDivisions } from "@/components/admin/users/admin-student-divisions";
@@ -164,7 +165,7 @@ export function AdminStudentsTab() {
   return (
     <>
       <CoreCreateRecovery onRecovered={load} />
-      <div className={styles.listToolbar}>
+      <div className={`${styles.listToolbar} admin-directory-tools`}>
         <input
           type="search"
           className={styles.searchInput}
@@ -248,7 +249,7 @@ export function AdminStudentsTab() {
         <div className={styles.stateBox}>Ученики не найдены</div>
       ) : (
         <>
-          <div className={userStyles.tableWrap}>
+          <div className={`${userStyles.tableWrap} admin-directory-table`} data-people>
             <table className={userStyles.table}>
               <thead>
                 <tr>
@@ -265,19 +266,18 @@ export function AdminStudentsTab() {
                 {pageItems.map((student) => (
                   <tr key={student.id}>
                     <td>
-                      <div className={userStyles.memberName}>{student.full_name}</div>
-                      <div className={userStyles.memberMeta}>ID {student.id}</div>
+                      <DirectoryPerson name={student.full_name} id={student.id} />
                     </td>
-                    <td>{student.class}</td>
-                    <td>
+                    <td data-label="Класс">{student.class}</td>
+                    <td data-label="Логин">
                       {student.login ? (
                         <span className={userStyles.credentialCode}>{student.login}</span>
                       ) : (
                         <span className={userStyles.memberMeta}>Не задан</span>
                       )}
                     </td>
-                    <td>
-                      {BFF_DEV ? <span>{student.is_active === false ? "Заблокирован" : "Активен"}</span> : student.password ? (
+                    <td data-label={BFF_DEV ? "Статус" : "Пароль"}>
+                      {BFF_DEV ? <span className={userStyles.activity} data-active={student.is_active !== false}>{student.is_active === false ? "Заблокирован" : "Активен"}</span> : student.password ? (
                         <span className={userStyles.credentialCode}>{student.password}</span>
                       ) : student.password_hidden ? (
                         <span className={userStyles.memberMeta}>Задайте новый</span>
@@ -285,9 +285,10 @@ export function AdminStudentsTab() {
                         <span className={userStyles.memberMeta}>Не задан</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Группа">
                       <CoreReadOnlyControl section="groups"><select
                         className={userStyles.fieldSelect}
+                        aria-label={`Группа ученика ${student.full_name}`}
                         value={student.group_id ?? "none"}
                         onChange={(e) => handleGroupChange(student, e.target.value)}
                       >
@@ -299,7 +300,7 @@ export function AdminStudentsTab() {
                         ))}
                       </select></CoreReadOnlyControl>
                     </td>
-                    <td>
+                    <td data-label="Школа">
                       {student.school_id ? (
                         <span className={userStyles.metaTag}>
                           {schoolLabel(student.school_name, student.school_short_name)}

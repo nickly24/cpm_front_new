@@ -38,6 +38,7 @@ export interface AdminTestSessionListItem {
   completedAt?: string | null;
   timeSpentMinutes?: number | null;
   answersCount?: number;
+  totalQuestions?: number;
 }
 
 export interface AdminTestSessionsListResponse {
@@ -50,6 +51,7 @@ export interface AdminTestSessionsListResponse {
 
 export interface AdminTestAttemptListItem {
   attemptId: string;
+  revision?: number;
   studentId: number | string;
   studentFullName: string;
   testId?: string;
@@ -94,7 +96,11 @@ export interface AdminAttemptDetailResponse {
   items: AdminAttemptDetailItem[];
 }
 
+export type AdminTestStudentRef = Pick<AdminTestSessionListItem, "studentId" | "studentFullName">;
+export type AdminSessionResetRef = Pick<AdminTestSessionListItem, "attemptId" | "revision">;
+
 export interface AdminListQuery {
+  signal?: AbortSignal;
   page?: number;
   limit?: number;
   search?: string;

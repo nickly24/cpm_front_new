@@ -1,0 +1,41 @@
+.info, .conditions {
+  display: grid;
+  margin: 0;
+  gap: 20px 16px;
+  overflow-wrap: anywhere;
+}
+.conditions {
+  grid-template-columns: repeat(auto-fit, minmax(min(219px, 100%), 1fr));
+}
+.questions { grid-column: 1 / -1; }
+.info dt, .conditions dt {
+  color: var(--admin-muted);
+  font-size: 13px;
+}
+.info dd, .conditions dd {
+  margin: 5px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.info .description { white-space: pre-wrap; font-weight: 400; }
+.date, .clock, .access {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.date { flex-wrap: wrap; gap: 5px 14px; white-space: nowrap; }
+.clock { font-variant-numeric: tabular-nums; }
+.clock svg { color: var(--admin-violet); }
+.access::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ds-text-muted);
+}
+.access[data-enabled=true]::before { background: #1ab58a; }
+@media (max-width: 535px) {
+  .conditions, .info { gap: 15px; }
+  .info dd, .conditions dd { margin-top: 3px; }
+}

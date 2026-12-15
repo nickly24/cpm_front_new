@@ -241,7 +241,7 @@ export function AdminGroupsTab() {
         />
       ) : null}
 
-      <div className={styles.listToolbar}>
+      <div className={`${styles.listToolbar} admin-directory-tools`}>
         <div className={userStyles.statsRow}>
           <span className={userStyles.statPill}>
             Групп: <strong>{total}</strong>
@@ -279,7 +279,7 @@ export function AdminGroupsTab() {
         </div>
       ) : (
         <>
-          <div className={styles.cardsGrid}>
+          <div className={`${styles.cardsGrid} admin-directory-list`}>
             {rows.map((row) => {
               const groupId = row.item.group_id;
               const expanded = expandedId === groupId;

@@ -4,24 +4,14 @@ import { AdminListPaginationBar } from "@/components/admin/tests/admin-list-pagi
 import styles from "@/components/admin/tests/admin-tests.module.css";
 import { LoadingState } from "@/components/ui/loading-state";
 import { fetchAdminHomeworkStudents } from "@/lib/admin/admin-homework-api";
-import type { AdminHomeworkStudentRow } from "@/lib/admin/admin-homework-types";
 import { toUiPagination } from "@/lib/admin/admin-homework-utils";
-import type { AdminListPagination } from "@/lib/admin/admin-tests-monitoring-types";
+import { useAdminPage } from "@/lib/hooks/use-admin-page";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 interface AdminHomeworkStudentsPanelProps {
   homeworkId: number;
 }
-
-const emptyPagination: AdminListPagination = {
-  page: 1,
-  limit: 10,
-  total: 0,
-  totalPages: 1,
-  hasNext: false,
-  hasPrev: false,
-};
 
 export function AdminHomeworkStudentsPanel({
   homeworkId,
@@ -29,43 +19,21 @@ export function AdminHomeworkStudentsPanel({
   const [searchInput, setSearchInput] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const debouncedSearch = useDebouncedValue(searchInput, 350);
-  const [page, setPage] = useState(1);
-  const [rows, setRows] = useState<AdminHomeworkStudentRow[]>([]);
-  const [pagination, setPagination] = useState(emptyPagination);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const read = useCallback(async (page: number, signal: AbortSignal) => {
+    const res = await fetchAdminHomeworkStudents(homeworkId, {
+      page,
+      limit: 10,
+      search: debouncedSearch,
+      status: statusFilter,
+    }, signal);
+    if (!res.status || !Array.isArray(res.res)) throw new Error(res.error || "Ошибка загрузки");
+    return { items: res.res, pagination: toUiPagination(res.pagination) };
+  }, [homeworkId, debouncedSearch, statusFilter]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetchAdminHomeworkStudents(homeworkId, {
-        page,
-        limit: 10,
-        search: debouncedSearch,
-        status: statusFilter,
-      });
-      if (!res.status) {
-        throw new Error(res.error || "Ошибка загрузки");
-      }
-      setRows(res.res ?? []);
-      setPagination(toUiPagination(res.pagination));
-    } catch (err) {
-      setRows([]);
-      setPagination(emptyPagination);
-      setError(err instanceof Error ? err.message : "Ошибка загрузки");
-    } finally {
-      setLoading(false);
-    }
-  }, [homeworkId, page, debouncedSearch, statusFilter]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, statusFilter]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { items: rows, setPage, pagination, loading, error, load } = useAdminPage(
+    JSON.stringify([homeworkId, debouncedSearch, statusFilter]),
+    read,
+  );
 
   return (
     <div className={styles.panel}>
@@ -74,11 +42,13 @@ export function AdminHomeworkStudentsPanel({
           type="search"
           className={styles.searchInput}
           placeholder="Поиск по ФИО…"
+          aria-label="Поиск студентов по ФИО"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
         />
         <select
           className={styles.filterSelect}
+          aria-label="Статус задания"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
@@ -87,7 +57,7 @@ export function AdminHomeworkStudentsPanel({
           <option value="in_progress">В процессе</option>
           <option value="overdue">Просрочено</option>
         </select>
-        <button type="button" className={styles.actionBtn} onClick={load}>
+        <button type="button" className={styles.actionBtn} onClick={() => void load()}>
           Обновить
         </button>
       </div>
@@ -95,7 +65,7 @@ export function AdminHomeworkStudentsPanel({
       {loading ? (
         <LoadingState label="Загрузка студентов…" variant="panel" />
       ) : error ? (
-        <p className={styles.panelHint}>{error}</p>
+        <p role="alert" className={styles.panelHint}>{error}</p>
       ) : rows.length === 0 ? (
         <p className={styles.panelHint}>Студенты не найдены</p>
       ) : (

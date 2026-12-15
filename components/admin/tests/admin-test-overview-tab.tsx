@@ -2,11 +2,12 @@
 
 import { AdminTestForm } from "@/components/admin/tests/admin-test-form";
 import styles from "@/components/admin/tests/admin-tests.module.css";
-import { LoadingState } from "@/components/ui/loading-state";
+import summary from "./admin-test-overview-tab.module.css";
 import type { AdminTestAnalytics } from "@/lib/admin/admin-tests-monitoring-types";
 import type { AdminTestDetail, Direction } from "@/lib/admin/admin-tests-types";
 
 interface AdminTestOverviewTabProps {
+  showAnalytics: boolean;
   loading: boolean;
   analytics: AdminTestAnalytics | null;
   testDetail: AdminTestDetail | null;
@@ -15,7 +16,70 @@ interface AdminTestOverviewTabProps {
   onReload: () => void;
 }
 
+function AverageScore({ value, loading }: { value?: number | null; loading: boolean }) {
+  return (
+    <div className={summary.average}>
+      <dt>Средний балл</dt>
+      <dd className={summary.ring}>
+        <svg viewBox="0 0 88 88" aria-hidden>
+          <circle cx="44" cy="44" r="40" />
+          {!loading && value != null && value > 0 && (
+            <circle cx="44" cy="44" r="40" pathLength="100" strokeDasharray={`${Math.min(value, 100)} 100`}
+              transform="rotate(-90 44 44)" />
+          )}
+        </svg>
+        {loading ? <span className={summary.placeholder} /> : value == null ? "—" : `${String(value).replace(".", ",")}%`}
+      </dd>
+    </div>
+  );
+}
+
+function TestSummary({ loading, analytics }: Pick<AdminTestOverviewTabProps, "loading" | "analytics">) {
+  if (!loading && !analytics) {
+    return <p role="status" className={styles.panelHint}>Не удалось загрузить сводку</p>;
+  }
+
+  return (
+    <section className={summary.summary} aria-label="Сводка теста" aria-busy={loading}>
+      {loading && <span className={summary.visuallyHidden} role="status">Загрузка сводки…</span>}
+      <dl className={summary.grid} aria-hidden={loading || undefined}>
+        <div>
+          <dt>Сдали тест</dt>
+          <dd>{loading ? <span className={summary.placeholder} /> : analytics?.sessionsCompleted}</dd>
+        </div>
+        <div>
+          <dt>Сейчас в тесте</dt>
+          <dd>
+            {loading ? <span className={summary.placeholder} /> : analytics?.attemptsActive}
+            <span className={summary.detail}>
+              {loading ? <span className={summary.placeholder} /> : (
+                <>
+                  <span>В процессе {analytics?.attemptsInProgress}</span>
+                  <span>Истекло {analytics?.attemptsExpired}</span>
+                </>
+              )}
+            </span>
+          </dd>
+        </div>
+        {(loading || analytics?.calculationsQueued !== undefined) && (
+          <div>
+            <dt>Проверка ответов</dt>
+            <dd>
+              {loading ? <span className={summary.placeholder} /> : analytics?.calculationsQueued}
+              <span className={summary.detail} data-warning={Boolean(analytics?.calculationsFailed)}>
+                {loading ? <span className={summary.placeholder} /> : analytics?.calculationsFailed ? `Ошибок ${analytics.calculationsFailed}` : "Ошибок нет"}
+              </span>
+            </dd>
+          </div>
+        )}
+        <AverageScore loading={loading} value={analytics?.averageScore} />
+      </dl>
+    </section>
+  );
+}
+
 export function AdminTestOverviewTab({
+  showAnalytics,
   loading,
   analytics,
   testDetail,
@@ -24,42 +88,8 @@ export function AdminTestOverviewTab({
   onReload,
 }: AdminTestOverviewTabProps) {
   return (
-    <div className={styles.overviewTab}>
-      <section className={styles.overviewGrid}>
-        {loading ? (
-          <LoadingState label="Загрузка сводки…" variant="compact" />
-        ) : analytics ? (
-          <>
-            <article className={styles.statCard}>
-              <span className={styles.statLabel}>Сдали тест</span>
-              <strong className={styles.statValue}>
-                {analytics.sessionsCompleted}
-              </strong>
-            </article>
-            <article className={styles.statCard}>
-              <span className={styles.statLabel}>Сейчас в тесте</span>
-              <strong className={styles.statValue}>
-                {analytics.attemptsActive}
-              </strong>
-              <span className={styles.statSub}>
-                в процессе {analytics.attemptsInProgress}, истекло{" "}
-                {analytics.attemptsExpired}
-              </span>
-            </article>
-            {analytics.calculationsQueued!==undefined ? <article className={styles.statCard}><span className={styles.statLabel}>Проверка ответов</span><strong className={styles.statValue}>{analytics.calculationsQueued}</strong><span className={styles.statSub}>ошибок: {analytics.calculationsFailed||0}</span></article> : null}
-            <article className={styles.statCard}>
-              <span className={styles.statLabel}>Средний балл</span>
-              <strong className={styles.statValue}>
-                {analytics.averageScore != null
-                  ? `${analytics.averageScore}%`
-                  : "—"}
-              </strong>
-            </article>
-          </>
-        ) : (
-          <p className={styles.panelHint}>Не удалось загрузить сводку</p>
-        )}
-      </section>
+    <div className={summary.overview}>
+      {showAnalytics && <TestSummary loading={loading} analytics={analytics} />}
 
       {testDetail?.multitest ? (
         <section className={styles.overviewQuestions}>
@@ -69,11 +99,13 @@ export function AdminTestOverviewTab({
         </section>
       ) : testDetail ? (
         <section className={styles.overviewQuestions}>
-          <h2 className={styles.overviewSectionTitle}>Содержание теста</h2>
-          <p className={styles.panelHint}>
-            {testDetail.questions?.length ?? 0} вопросов · лимит{" "}
-            {testDetail.timeLimitMinutes ?? "—"} мин
-          </p>
+          <div className={summary.contentTitle}>
+            <h2 className={styles.overviewSectionTitle}>Содержание теста</h2>
+            <p className={styles.panelHint}>
+              {testDetail.questions?.length ?? 0} вопросов · лимит{" "}
+              {testDetail.timeLimitMinutes ?? "—"} мин
+            </p>
+          </div>
           <AdminTestForm
             mode="view"
             directions={directions}

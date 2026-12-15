@@ -4,6 +4,8 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { StudentCabinetLayout } from "@/components/layout/student-cabinet-layout";
+import { AdminCabinetLayout } from "@/components/layout/admin-cabinet-layout";
+import { isAdminCabinet } from "@/lib/auth/admin-access";
 import {
   CabinetChromeProvider,
   useCabinetChrome,
@@ -50,6 +52,7 @@ function CabinetLayout({
   role: UserRole;
   children: ReactNode;
 }) {
+  if (isAdminCabinet(role)) return <AdminCabinetLayout role={role}>{children}</AdminCabinetLayout>;
   return role === "student" ? <StudentCabinetLayout>{children}</StudentCabinetLayout> : <StaffCabinetLayout role={role}>{children}</StaffCabinetLayout>;
 }
 

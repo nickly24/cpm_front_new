@@ -3,6 +3,7 @@
 import { BFF_DEV } from "@/lib/config";
 import { domain } from "@/lib/bff/client";
 import { testsCatalogPage, testsAction } from "@/lib/bff/tests-admin";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { useContextGuard } from "@/lib/bff/use-context-guard";
 
 import { EditOnly, ReadOnlyControl, useAdminSectionAccess } from "@/components/admin/admin-section-access";
@@ -64,9 +65,9 @@ import {
   filterAdminTestsByStatus,
   getAdminTestStatus,
 } from "@/lib/admin/admin-tests-utils";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { FileStack, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Boxes, FileStack, Layers3, Plus, Search, Trash2, X } from "lucide-react";
 
 const IMMERSIVE_VIEWS: AdminTestsView[] = [
   "create",
@@ -76,12 +77,24 @@ const IMMERSIVE_VIEWS: AdminTestsView[] = [
   "workspace",
   "externalWorkspace",
   "draftEditor",
+  "multitest",
 ];
 
 const PAGE_SIZE = 6;
 
+// The existing Open button is the keyboard entry point. Only plain clicks on
+// the rest of the card should proxy it, never a nested control or selection.
+function isCardClick(event: MouseEvent<HTMLElement>) {
+  if (event.defaultPrevented || event.button !== 0 || window.getSelection()?.toString()) return false;
+  return event.target instanceof Element && !event.target.closest(
+    'button, a, input, label, select, textarea, summary, [contenteditable], [role="menu"], [role="menuitem"], [role="button"], [role="switch"]',
+  );
+}
+
 export function AdminTestsSection() {
   const searchParams = useSearchParams();
+  const smallScreen = useMediaQuery("(max-width: 720px)");
+  const compactFilters = smallScreen && BFF_DEV;
   const { canEdit } = useAdminSectionAccess("tests");
   const catalogGeneration = useRef(0);
   const catalogRequest = useRef<AbortController | null>(null);
@@ -100,6 +113,8 @@ export function AdminTestsSection() {
   const [loadingDrafts, setLoadingDrafts] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<AdminTestsView>(() => searchParams.get("test") ? "workspace" : "list");
+  // Direct links open the workspace without loading the hidden catalogue.
+  const [catalogOpened, setCatalogOpened] = useState(view === "list");
   const [editingTest, setEditingTest] = useState<AdminTestDetail | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [catalogSearch, setCatalogSearch] = useState("");
@@ -216,14 +231,26 @@ export function AdminTestsSection() {
       }
     }
 
-    loadDirections();
-    if(BFF_DEV) void domain<{id:number;name:string}[]>("/core/divisions").then(setDivisions).catch(() => {});
+    queueMicrotask(() => { if (!cancelled) void loadDirections(); });
     return () => {
       cancelled = true;
     };
   }, []);
 
   useEffect(() => {
+    if (!BFF_DEV || !catalogOpened) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    queueMicrotask(() => {
+      if (signal.aborted) return;
+      void domain<{id: number; name: string}[]>("/core/divisions", { signal })
+        .then(data => { if (!signal.aborted) setDivisions(data); }).catch(() => {});
+    });
+    return () => controller.abort();
+  }, [catalogOpened]);
+
+  useEffect(() => {
+    if (!catalogOpened) return;
     const timer = window.setTimeout(() => {
       if (!loadingDirections && (directionName || BFF_DEV)) void loadTests(directionName);
     }, 0);
@@ -231,7 +258,7 @@ export function AdminTestsSection() {
       window.clearTimeout(timer);
       catalogRequest.current?.abort();
     };
-  }, [directionName, loadTests, loadingDirections]);
+  }, [catalogOpened, directionName, loadTests, loadingDirections]);
 
   useEffect(() => {
     setImmersive(IMMERSIVE_VIEWS.includes(view));
@@ -296,13 +323,17 @@ export function AdminTestsSection() {
     }
   };
 
+  const openTestCanvas = (detail: AdminTestDetail) => {
+    if (!canEdit || detail.multitest || (BFF_DEV && !detail.actions?.can_edit_metadata)) return;
+    setEditingDraft(testDetailToCanvasState(detail));
+    setEditingTestId(detail._id);
+    setDraftEditorMode("testEdit");
+    setView("draftEditor");
+  };
+
   const openDraftFromTest = async (testId: string) => {
     try {
-      const detail = await fetchAdminTestById(testId);
-      setEditingDraft(testDetailToCanvasState(detail));
-      setEditingTestId(testId);
-      setDraftEditorMode("testEdit");
-      setView("draftEditor");
+      openTestCanvas(await fetchAdminTestById(testId));
     } catch (err) {
       window.alert(
         err instanceof Error ? err.message : "Не удалось открыть тест в редакторе",
@@ -453,11 +484,21 @@ export function AdminTestsSection() {
     finally{setActionBusy(null);}
   };
 
-  const clearFilters = () => {
-    setSearchTerm("");
-    setRelation("all");setOwnerFilter("");setArchiveFilter("false");
+  const clearAdditionalFilters = () => {
     setStatusFilter("all");
     setDateFilter({ startDate: "", endDate: "" });
+  };
+  const clearCatalogFilters = () => {
+    setDirectionName("");
+    setRelation("all");
+    setOwnerFilter("");
+    setArchiveFilter("false");
+    clearAdditionalFilters();
+  };
+  const clearFilters = () => {
+    setSearchTerm("");
+    if (BFF_DEV) clearCatalogFilters();
+    else clearAdditionalFilters();
   };
 
   const countByStatus = (status: AdminTestStatusFilter) => {
@@ -466,9 +507,19 @@ export function AdminTestsSection() {
     return tests.filter((t) => getAdminTestStatus(t) === status).length;
   };
 
+  // Only an editor opened from a workspace has a current workspace id.
+  const editorReturnView = workspaceTestId ? "workspace" : "list";
+  const closeTestEditor = () => {
+    setView(editorReturnView);
+    setEditingTest(null);
+  };
+  const testSaved = () => {
+    closeTestEditor();
+    if (catalogOpened) void loadTests(directionName);
+  };
+
   if (view === "multitest") {
-    const close = () => { setView("list"); setEditingTest(null); void loadTests(directionName); };
-    return <MultitestForm key={editingTest?._id ?? "new"} initial={editingTest} directions={directions} onBack={close} onSaved={close}/>;
+    return <MultitestForm key={editingTest?._id ?? "new"} initial={editingTest} directions={directions} onBack={closeTestEditor} onSaved={testSaved}/>;
   }
   if (view === "workspace" && workspaceTestId) {
     return (
@@ -477,6 +528,7 @@ export function AdminTestsSection() {
         testId={workspaceTestId}
         directions={directions}
         onBack={() => {
+          setCatalogOpened(true);
           setView("list");
           setWorkspaceTestId(null);
         }}
@@ -484,9 +536,7 @@ export function AdminTestsSection() {
           setEditingTest(test);
           setView(test.multitest ? "multitest" : "edit");
         }}
-          onEditInNew={(testId) => {
-            void openDraftFromTest(testId);
-          }}
+        onEditInNew={openTestCanvas}
       />
     );
   }
@@ -507,7 +557,7 @@ export function AdminTestsSection() {
         sourceTestId={isTestEdit ? editingTestId : undefined}
         disableQuestionReorder={Boolean(isTestEdit)}
         onBack={() => {
-          setView("list");
+          setView(isTestEdit ? editorReturnView : "list");
           setEditingDraft(null);
           setEditingTestId(null);
           setDraftEditorMode("draft");
@@ -525,7 +575,7 @@ export function AdminTestsSection() {
           openWorkspace(testId);
         }}
         onTestSaved={() => {
-          loadTests(directionName);
+          if (catalogOpened) void loadTests(directionName);
         }}
       />
     );
@@ -538,15 +588,8 @@ export function AdminTestsSection() {
         directions={directions}
         editingTest={editingTest}
         defaultDirection={directionName}
-        onBack={() => {
-          setView("list");
-          setEditingTest(null);
-        }}
-        onSaved={() => {
-          setView("list");
-          setEditingTest(null);
-          loadTests(directionName);
-        }}
+        onBack={closeTestEditor}
+        onSaved={testSaved}
       />
     );
   }
@@ -569,8 +612,21 @@ export function AdminTestsSection() {
     );
   }
 
+  const directionField = (
+    <label className={styles.dateField}><span className={styles.fieldLabel}>Направление</span><select className={styles.filterSelect} value={directionName} onChange={e=>setDirectionName(e.target.value)} disabled={loadingDirections}><option value="">Все направления</option>{catalogDirections.map(d=><option key={d.id} value={d.name}>{d.name}</option>)}</select></label>
+  );
+  const catalogFields = BFF_DEV && <>
+    <label className={styles.dateField}><span className={styles.fieldLabel}>Связь с подразделением</span><select className={styles.filterSelect} value={relation} onChange={e=>setRelation(e.target.value)}><option value="all">Все</option><option value="owned">Свои</option><option value="attached">Подключённые</option><option value="copy">Независимые копии</option></select></label>
+    <label className={`${styles.dateField} ${styles.ownerField}`}><span className={styles.fieldLabel}>Владелец</span><select className={styles.filterSelect} value={ownerFilter} onChange={e=>setOwnerFilter(e.target.value)}><option value="">Все подразделения</option>{divisions.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
+    <label className={styles.dateField}><span className={styles.fieldLabel}>Архив</span><select className={styles.filterSelect} value={archiveFilter} onChange={e=>setArchiveFilter(e.target.value)}><option value="false">Действующие</option><option value="true">Архивные</option><option value="all">Все</option></select></label>
+  </>;
+  const activeCount = [
+    statusFilter !== "all", dateFilter.startDate, dateFilter.endDate,
+    ...(compactFilters ? [directionName, relation !== "all", ownerFilter, archiveFilter !== "false"] : []),
+  ].filter(Boolean).length;
+
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.learningPage}`}>
       {externalDeleteTarget ? (
         <AdminExternalTestDeleteDialog
           test={externalDeleteTarget}
@@ -696,6 +752,7 @@ export function AdminTestsSection() {
           <p className={styles.pageDescription}>Создавайте тесты и управляйте доступом учеников.</p>
         </div>
         <div className={styles.headerActions}>
+          {BFF_DEV ? <AdminTestCalculationSettings /> : null}
           <button
             type="button"
             className={styles.headerGhostBtn}
@@ -724,14 +781,13 @@ export function AdminTestsSection() {
         </div>
       </header>
 
-      {BFF_DEV ? <AdminTestCalculationSettings /> : null}
       {BFF_DEV ? <nav className={styles.workspaceTabs} aria-label="Область тестов">
         <button type="button" className={`${styles.workspaceTab} ${catalogMode==="division"?styles.workspaceTabActive:""}`} onClick={()=>setCatalogMode("division")}>Тесты подразделения</button>
         <button type="button" className={`${styles.workspaceTab} ${catalogMode==="bank"?styles.workspaceTabActive:""}`} onClick={()=>setCatalogMode("bank")}>Банк организации</button>
       </nav> : null}
       <div className={styles.toolbar}>
-        <div className={styles.toolbarRow}>
-          {BFF_DEV ? <label className={styles.dateField}><span className={styles.fieldLabel}>Направление</span><select className={styles.filterSelect} value={directionName} onChange={e=>setDirectionName(e.target.value)} disabled={loadingDirections}><option value="">Все направления</option>{catalogDirections.map(d=><option key={d.id} value={d.name}>{d.name}</option>)}</select></label> : loadingDirections ? (
+        <div className={styles.toolbarRow} data-compact={compactFilters}>
+          {BFF_DEV ? !compactFilters && directionField : loadingDirections ? (
             <p className={styles.panelHint}>Загрузка направлений…</p>
           ) : directions.length === 0 ? (
             <p className={styles.panelHint}>Направления не найдены</p>
@@ -745,6 +801,7 @@ export function AdminTestsSection() {
           )}
 
           <label className={styles.searchField}>
+            <Search size={18} aria-hidden />
             <span className={styles.listFieldLabel}>Поиск</span>
             <input
               type="search"
@@ -755,18 +812,13 @@ export function AdminTestsSection() {
             />
           </label>
 
-          {BFF_DEV ? <>
-            <label className={styles.dateField}><span className={styles.fieldLabel}>Связь с подразделением</span><select className={styles.filterSelect} value={relation} onChange={e=>setRelation(e.target.value)}><option value="all">Все</option><option value="owned">Свои</option><option value="attached">Подключённые</option><option value="copy">Независимые копии</option></select></label>
-            <label className={styles.dateField}><span className={styles.fieldLabel}>Владелец</span><select className={styles.filterSelect} value={ownerFilter} onChange={e=>setOwnerFilter(e.target.value)}><option value="">Все подразделения</option>{divisions.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label>
-            <label className={styles.dateField}><span className={styles.fieldLabel}>Архив</span><select className={styles.filterSelect} value={archiveFilter} onChange={e=>setArchiveFilter(e.target.value)}><option value="false">Действующие</option><option value="true">Архивные</option><option value="all">Все</option></select></label>
-          </> : null}
+          {!compactFilters && catalogFields}
           <FilterPopover
-            activeCount={Number(statusFilter !== "all") + Number(Boolean(dateFilter.startDate)) + Number(Boolean(dateFilter.endDate))}
-            onReset={() => {
-              setStatusFilter("all");
-              setDateFilter({ startDate: "", endDate: "" });
-            }}
+            activeCount={activeCount}
+            onReset={compactFilters ? clearCatalogFilters : clearAdditionalFilters}
           >
+            {compactFilters && directionField}
+            {compactFilters && catalogFields}
             <label className={styles.dateField}>
               <span className={styles.fieldLabel}>Статус</span>
               <select
@@ -861,18 +913,32 @@ export function AdminTestsSection() {
               const status = getAdminTestStatus(test);
               const published = test.published ?? true;
               const visible = test.visible ?? false;
+              const multiMode = external ? undefined : test.multiMode;
+              const canOpenExternal = external && BFF_DEV;
+              const open = !external ? () => openWorkspace(testId) : canOpenExternal ? () => {
+                setWorkspaceTestId(testId);
+                setView("externalWorkspace");
+              } : undefined;
 
               return (
                 <article
                   key={testId}
                   className={`${styles.listCard} ${external ? styles.listCardExternal : ""}`}
+                  data-openable={open ? "" : undefined}
+                  data-multi-mode={multiMode}
+                  onClick={open ? event => { if (isCardClick(event)) open(); } : undefined}
                 >
                   <div className={styles.listCardHead}>
-                    <AdminTestStatusBadge status={status} />
+                    {multiMode && <span className={styles.multiBadge}>
+                      {multiMode === "complex" ? <Boxes size={15} aria-hidden /> : <Layers3 size={15} aria-hidden />}
+                      {multiMode === "complex" ? "Комплексный мультитест" : "Тематический мультитест"}
+                    </span>}
+                    {BFF_DEV && test.directionName && !(multiMode === "complex" && test.directionName === complexTestDirection.name) ? <span className={styles.catalogDirection}>
+                      <BookOpen size={14} aria-hidden />{test.directionName}
+                    </span> : null}
                     <h3 className={styles.listCardTitle}>{getAdminTestTitle(test)}</h3>
+                    {BFF_DEV ? <p className={styles.panelHint}>{external ? "Внешний тест выбранного подразделения" : <>Владелец: {test.ownerDivisionName}<br />{test.isArchived?"Архивирован":test.isOwner?"Свой тест":test.isAttached?"Общее подключение":"Доступен в банке"}{test.origin?" · независимая копия":""} · {test.questionLimit != null ? `выдаётся ${test.questionLimit} из ${test.questionCount}` : `${test.questionCount} вопросов`}</>}</p> : null}
                   </div>
-
-                  {BFF_DEV ? <p className={styles.panelHint}>{external ? `${test.directionName} · внешний тест выбранного подразделения` : <>{test.multiMode === "thematic" ? "Мультитест · " : ""}{test.directionName} · владелец: {test.ownerDivisionName}<br />{test.isArchived?"Архивирован":test.isOwner?"Свой тест":test.isAttached?"Общее подключение":"Доступен в банке"}{test.origin?" · независимая копия":""} · {test.questionLimit != null ? `выдаётся ${test.questionLimit} из ${test.questionCount}` : `${test.questionCount} вопросов`}</>}</p> : null}
                   <AdminTestCardSchedule
                     external={external}
                     date={test.date}
@@ -881,6 +947,8 @@ export function AdminTestsSection() {
                     timeLimitMinutes={test.timeLimitMinutes}
                   />
 
+                  <div className={styles.catalogAccess}>
+                    <AdminTestStatusBadge status={status} />
                   {!external && (!BFF_DEV || (test.isAttached && !test.isArchived)) ? (
                     <div className={styles.togglesRow}>
                       <ReadOnlyControl><Toggle
@@ -910,13 +978,15 @@ export function AdminTestsSection() {
                     </p>
                   ) : null}
 
+                  </div>
+                  <div className={styles.catalogActions}>
                   <AdminTestCardActions
                     external={external}
                     canEditClassic={!BFF_DEV || Boolean(test.actions?.can_edit_metadata||test.actions?.can_edit_settings)}
                     canEditNew={!test.multiMode && (!BFF_DEV || Boolean(test.actions?.can_edit_metadata))}
                     canDelete={external && BFF_DEV ? Boolean(test.externalActions?.can_delete) : !BFF_DEV}
-                    canOpenExternal={external && BFF_DEV}
-                    onOpen={() => { if (external && BFF_DEV) { setWorkspaceTestId(testId); setView("externalWorkspace"); } else openWorkspace(testId); }}
+                    canOpenExternal={canOpenExternal}
+                    onOpen={open}
                     onEditClassic={() => {
                       void openTest(testId, "edit");
                     }}
@@ -938,6 +1008,7 @@ export function AdminTestsSection() {
                     {test.actions?.can_manage_bank ? <Button size="sm" variant="ghost" disabled={actionBusy===test.id} onClick={()=>void runCatalogAction(test,test.bankAvailable?"bank-close":"bank-open")}>{test.bankAvailable?"Закрыть банк":"Открыть в банк"}</Button> : null}
                     {test.actions?.can_archive ? <Button size="sm" variant="ghost" disabled={actionBusy===test.id} onClick={()=>void runCatalogAction(test,test.isArchived?"restore":"archive")}>{test.isArchived?"Восстановить":"Архивировать"}</Button> : null}
                   </div> : null}
+                  </div>
                 </article>
               );
             })}

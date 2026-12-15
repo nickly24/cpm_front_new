@@ -125,7 +125,7 @@ export function AdminSchoolWorkspace({ schoolId, onBack }: AdminSchoolWorkspaceP
         </div>
       </header>
 
-      <div className={styles.filters}>
+      <div className={`${styles.filters} admin-directory-tools`}>
         <input
           type="search"
           className={styles.searchInput}

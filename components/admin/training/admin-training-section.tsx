@@ -8,13 +8,10 @@ import { CardsCommandRecovery } from "@/components/training/cards-command-recove
 
 import { AdminCardsToDraftModal } from "@/components/admin/training/admin-cards-to-draft-modal";
 import styles from "@/components/admin/training/admin-training.module.css";
-import { SectionHeroBanner } from "@/components/student/section-hero-banner";
-import heroStyles from "@/components/student/section-hero-banner.module.css";
 import { Button } from "@/components/ui/button";
 import { DismissibleOverlay } from "@/components/ui/dismissible-overlay";
 import { LoadingState } from "@/components/ui/loading-state";
 import { cn } from "@/lib/cn";
-import { STUDENT_SECTION_BANNERS } from "@/lib/student/section-banners";
 import {
   createTrainingCard,
   createTrainingTheme,
@@ -522,10 +519,10 @@ export function AdminTrainingSection() {
 
   const breadcrumb =
     view !== "directions" ? (
-      <nav className={heroStyles.breadcrumb} aria-label="Навигация">
+      <nav className={styles.breadcrumb} aria-label="Навигация">
         <button
           type="button"
-          className={heroStyles.breadcrumbLink}
+          className={styles.breadcrumbLink}
           onClick={() => {
             setView("directions");
             setSelectedDirection(null);
@@ -536,15 +533,15 @@ export function AdminTrainingSection() {
         </button>
         {selectedDirection ? (
           <>
-            <span className={heroStyles.breadcrumbSep}>/</span>
+            <span className={styles.breadcrumbSep}>/</span>
             {view === "sections" ? (
-              <span className={heroStyles.breadcrumbCurrent}>
+              <span className={styles.breadcrumbCurrent}>
                 {selectedDirection.name}
               </span>
             ) : (
               <button
                 type="button"
-                className={heroStyles.breadcrumbLink}
+                className={styles.breadcrumbLink}
                 onClick={() => {
                   setView("sections");
                   setSelectedSection(null);
@@ -557,8 +554,8 @@ export function AdminTrainingSection() {
         ) : null}
         {view === "cards" && selectedSection ? (
           <>
-            <span className={heroStyles.breadcrumbSep}>/</span>
-            <span className={heroStyles.breadcrumbCurrent}>
+            <span className={styles.breadcrumbSep}>/</span>
+            <span className={styles.breadcrumbCurrent}>
               {selectedSection.name}
             </span>
           </>
@@ -569,26 +566,24 @@ export function AdminTrainingSection() {
   return (
     <div className={styles.page}>
       <CardsCommandRecovery onRecovered={(result) => { setModal(null); setTransformModalOpen(false); refresh(); if (typeof result === "object" && result && "draft_id" in result && canAccessSection(user, "tests")) router.push(adminHref(user, "tests")); }} />
-      <SectionHeroBanner
-        imageSrc={STUDENT_SECTION_BANNERS.trainFlashcards}
-        textTone="dark"
-        eyebrow="Управление"
-        title="Карточки"
-        subtitle={heroSubtitle}
-        leading={breadcrumb ?? undefined}
-        footer={
-          view !== "directions" ? (
-            <EditOnly><Button
-              type="button"
-              className={styles.heroActionBtn}
-              onClick={openCreate}
-            >
-              <Plus size={16} aria-hidden />
-              {view === "sections" ? "Новый раздел" : "Новая карточка"}
-            </Button></EditOnly>
-          ) : undefined
-        }
-      />
+      <header className={styles.sectionHeader}>
+        <div>
+          {breadcrumb}
+          <span className={styles.sectionEyebrow}>Управление</span>
+          <h1 className={styles.sectionHeading}>Карточки</h1>
+          <p>{heroSubtitle}</p>
+        </div>
+        {view !== "directions" ? (
+          <EditOnly><Button
+            type="button"
+            className={styles.heroActionBtn}
+            onClick={openCreate}
+          >
+            <Plus size={16} aria-hidden />
+            {view === "sections" ? "Новый раздел" : "Новая карточка"}
+          </Button></EditOnly>
+        ) : null}
+      </header>
 
       {error ? <p className={styles.alert}>{error}</p> : null}
 
