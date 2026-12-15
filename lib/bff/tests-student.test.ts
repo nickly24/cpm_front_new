@@ -212,3 +212,20 @@ describe("paginated student catalog", () => {
     expect(domain.mock.calls.filter(([path]) => path === "/core/directions")).toHaveLength(2);
   });
 });
+
+it("reads just the requested folder page with both dates and a status, without refetching directions",async()=>{
+ const navigation={revision:9,directions:[{id:7,count:25000}],folders:[]};
+ domain.mockResolvedValue({...catalogPage([catalogRow("test")],25000,6,12),navigation});
+ const page=await studentCatalog("Алгебра",3,6,false,{folders:true,folderId:"none",directionId:7,status:"available",dates:{startDate:"2026-12-01",endDate:"2026-12-31"}});
+ expect(domain).toHaveBeenCalledTimes(1);
+ expect(Object.fromEntries(new URL(domain.mock.calls[0][0],"https://example.org").searchParams)).toMatchObject({
+  folders:"1",folder_id:"none",limit:"6",offset:"12",direction_id:"7",status:"available",date_from:"2026-12-01",date_to:"2026-12-31",
+ });
+ expect(page.navigation).toEqual(navigation);
+});
+it("shows the folder path in global search without a direction constraint",async()=>{
+ domain.mockResolvedValue(catalogPage([catalogRow("Формулы",{}, {folder_name:"Тема"})],1,12));
+ const page=await studentCatalog("Все направления",1,12,false,{folders:true,search:"форм"});
+ expect(domain.mock.calls[0][0]).not.toContain("direction_id");
+ expect(page.tests[0].directionName).toEqual("Алгебра › Тема");
+});

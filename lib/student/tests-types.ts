@@ -82,6 +82,7 @@ export interface TestsPagination {
 }
 
 export interface TestsWithSessionsResponse {
+  navigation?: import("../bff/test-folders").Navigation;
   success?: boolean;
   tests: StudentTestItem[];
   sessions: TestSession[];

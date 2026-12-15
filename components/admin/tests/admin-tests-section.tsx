@@ -1,5 +1,8 @@
 "use client";
 
+import { CatalogFolders, dragType } from "@/components/test-folders/catalog";
+import { FolderEditor, MoveTest, type FolderDialog } from "@/components/test-folders/manage";
+import { changeFolder, foldersEnabled, type Change, type Folder, type Navigation } from "@/lib/bff/test-folders";
 import { BFF_DEV } from "@/lib/config";
 import { domain } from "@/lib/bff/client";
 import { testsCatalogPage, testsAction } from "@/lib/bff/tests-admin";
@@ -118,6 +121,13 @@ export function AdminTestsSection() {
   const [editingTest, setEditingTest] = useState<AdminTestDetail | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [catalogSearch, setCatalogSearch] = useState("");
+  const explorer=foldersEnabled&&BFF_DEV&&catalogMode==="division";
+  const [folder,setFolder]=useState<Folder>();
+  const [navigation,setNavigation]=useState<Navigation>();
+  const [marked,mark]=useState<string[]>([]);
+  const [dialog,setDialog]=useState<FolderDialog>();
+  const [folderBusy,setFolderBusy]=useState(false);
+  const [folderError,setFolderError]=useState("");
   const [serverTotal, setServerTotal] = useState(0);
   const [serverPage, setServerPage] = useState(1);
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({});
@@ -126,7 +136,7 @@ export function AdminTestsSection() {
     startDate: "",
     endDate: "",
   });
-  const filterKey = JSON.stringify([catalogMode, directionName, relation, archiveFilter, ownerFilter, BFF_DEV ? catalogSearch : searchTerm, statusFilter, dateFilter.startDate, dateFilter.endDate]);
+  const filterKey = JSON.stringify([catalogMode, directionName, folder?.id, relation, archiveFilter, ownerFilter, BFF_DEV ? catalogSearch : searchTerm, statusFilter, dateFilter.startDate, dateFilter.endDate]);
   const [pageSelection, setPageSelection] = useState({ key: filterKey, page: 1 });
   const currentPage = pageSelection.key === filterKey ? pageSelection.page : 1;
   const setCurrentPage = (page: number) => setPageSelection({ key: filterKey, page });
@@ -150,6 +160,10 @@ export function AdminTestsSection() {
 
   const catalogDirections = BFF_DEV ? [...directions, complexTestDirection] : directions;
   const selectedDirectionId = catalogDirections.find(d => d.name === directionName)?.id;
+  const browsing=explorer&&!catalogSearch;
+  const currentDirection=catalogDirections.find(d=>d.id===selectedDirectionId);
+  const root=browsing&&!directionName;
+  const folderId=browsing&&selectedDirectionId?(folder?.id??"none"):undefined;
   const loadTests = useCallback(async (direction: string) => {
     const generation = ++catalogGeneration.current;
     catalogRequest.current?.abort();
@@ -163,11 +177,14 @@ export function AdminTestsSection() {
     setError(null);
     try {
       if (BFF_DEV) {
-        const data = await testsCatalogPage({ bank: catalogMode === "bank", direction, directionId: selectedDirectionId,
+        const data = await testsCatalogPage({ bank: catalogMode === "bank", direction:explorer&&catalogSearch?"":direction,
+          directionId:explorer&&catalogSearch?undefined:selectedDirectionId, folders:explorer,folderId,
           relation, ownerDivisionId: ownerFilter, archived: archiveFilter, q: catalogSearch,
           status: statusFilter, dateFrom: dateFilter.startDate, dateTo: dateFilter.endDate,
-          page: currentPage, limit: PAGE_SIZE, signal: controller.signal });
+          page: root?1:currentPage, limit: root?1:PAGE_SIZE, signal: controller.signal });
         if (generation !== catalogGeneration.current || controller.signal.aborted) return;
+        setNavigation(data.navigation);
+        mark([]);
         setTests(data.items);
         setServerTotal(data.total);
         setServerPage(Math.floor(data.offset / data.limit) + 1);
@@ -184,7 +201,7 @@ export function AdminTestsSection() {
     } finally {
       if (generation === catalogGeneration.current && !controller.signal.aborted) setLoadingTests(false);
     }
-  }, [catalogMode, relation, ownerFilter, archiveFilter, selectedDirectionId, catalogSearch, statusFilter, dateFilter.startDate, dateFilter.endDate, currentPage]);
+  }, [catalogMode, relation, ownerFilter, archiveFilter, selectedDirectionId, catalogSearch, statusFilter, dateFilter.startDate, dateFilter.endDate, currentPage, explorer, root, folderId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setCatalogSearch(searchTerm.trim()), 300);
@@ -489,7 +506,7 @@ export function AdminTestsSection() {
     setDateFilter({ startDate: "", endDate: "" });
   };
   const clearCatalogFilters = () => {
-    setDirectionName("");
+    if(!explorer){setFolder(undefined);setDirectionName("");}
     setRelation("all");
     setOwnerFilter("");
     setArchiveFilter("false");
@@ -603,7 +620,7 @@ export function AdminTestsSection() {
         onSaved={(savedDirectionName) => {
           setView("list");
           if (savedDirectionName && savedDirectionName !== directionName) {
-            setDirectionName(savedDirectionName);
+            setFolder(undefined); setDirectionName(savedDirectionName);
           } else {
             loadTests(directionName);
           }
@@ -612,6 +629,25 @@ export function AdminTestsSection() {
     );
   }
 
+  const allowMove=!!(browsing&&navigation&&currentDirection&&canEdit&&!folderBusy&&!loadingTests&&archiveFilter!=="true");
+  const moveIDs=(id:string)=>marked.includes(id)?marked:[id];
+  const saveFolder=async(change:Change)=>{
+    if(!allowMove||!navigation||!currentDirection)return;
+    setFolderBusy(true);setFolderError("");
+    try{
+      await changeFolder(currentDirection.id,navigation.revision,change);
+      setDialog(undefined);mark([]);
+      if(change.action==="delete"&&change.folder_id===folder?.id)setFolder(undefined);
+      else {
+        if(change.action==="edit"&&folder?.id===change.folder_id&&folder)setFolder({...folder,title:change.title!,color:change.color!});
+        await loadTests(directionName);
+      }
+    }catch(cause){
+      const code=(cause as {code?:string}).code;
+      if(code==="folders_changed"){setDialog(undefined);await loadTests(directionName);}
+      setFolderError(code==="folder_name_taken"?"Название уже занято":code==="folders_changed"?"Другой администратор изменил папки. Список обновлён, повторите действие.":"Не удалось сохранить. Проверьте список тестов и повторите.");
+    }finally{setFolderBusy(false);}
+  };
   const directionField = (
     <label className={styles.dateField}><span className={styles.fieldLabel}>Направление</span><select className={styles.filterSelect} value={directionName} onChange={e=>setDirectionName(e.target.value)} disabled={loadingDirections}><option value="">Все направления</option>{catalogDirections.map(d=><option key={d.id} value={d.name}>{d.name}</option>)}</select></label>
   );
@@ -622,7 +658,7 @@ export function AdminTestsSection() {
   </>;
   const activeCount = [
     statusFilter !== "all", dateFilter.startDate, dateFilter.endDate,
-    ...(compactFilters ? [directionName, relation !== "all", ownerFilter, archiveFilter !== "false"] : []),
+    ...(compactFilters ? [!explorer&&directionName, relation !== "all", ownerFilter, archiveFilter !== "false"] : []),
   ].filter(Boolean).length;
 
   return (
@@ -783,11 +819,11 @@ export function AdminTestsSection() {
 
       {BFF_DEV ? <nav className={styles.workspaceTabs} aria-label="Область тестов">
         <button type="button" className={`${styles.workspaceTab} ${catalogMode==="division"?styles.workspaceTabActive:""}`} onClick={()=>setCatalogMode("division")}>Тесты подразделения</button>
-        <button type="button" className={`${styles.workspaceTab} ${catalogMode==="bank"?styles.workspaceTabActive:""}`} onClick={()=>setCatalogMode("bank")}>Банк организации</button>
+        <button type="button" className={`${styles.workspaceTab} ${catalogMode==="bank"?styles.workspaceTabActive:""}`} onClick={()=>{setFolder(undefined);setCatalogMode("bank");}}>Банк организации</button>
       </nav> : null}
       <div className={styles.toolbar}>
         <div className={styles.toolbarRow} data-compact={compactFilters}>
-          {BFF_DEV ? !compactFilters && directionField : loadingDirections ? (
+          {BFF_DEV ? !explorer && !compactFilters && directionField : loadingDirections ? (
             <p className={styles.panelHint}>Загрузка направлений…</p>
           ) : directions.length === 0 ? (
             <p className={styles.panelHint}>Направления не найдены</p>
@@ -806,7 +842,7 @@ export function AdminTestsSection() {
             <input
               type="search"
               className={styles.listSearchInput}
-              placeholder="Название теста…"
+              placeholder={explorer?"Найти во всех направлениях":"Название теста…"} maxLength={100}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -817,7 +853,7 @@ export function AdminTestsSection() {
             activeCount={activeCount}
             onReset={compactFilters ? clearCatalogFilters : clearAdditionalFilters}
           >
-            {compactFilters && directionField}
+            {!explorer && compactFilters && directionField}
             {compactFilters && catalogFields}
             <label className={styles.dateField}>
               <span className={styles.fieldLabel}>Статус</span>
@@ -867,7 +903,19 @@ export function AdminTestsSection() {
         </div>
       </div>
 
-      {!loadingTests && !error ? <p className={styles.resultsSummary}>Найдено тестов: <strong>{totalItems}</strong></p> : null}
+      {browsing&&!loadingTests&&!error&&navigation&&<>
+        <CatalogFolders admin navigation={navigation} directions={catalogDirections} direction={currentDirection} folder={folder}
+          filtered={!!(dateFilter.startDate||dateFilter.endDate||statusFilter!=="all"||relation!=="all"||ownerFilter)}
+          onOpen={(name,next)=>{setDirectionName(name);setFolder(next);setFolderError("");mark([]);}}
+          manage={allowMove?{
+            onEdit:item=>{setFolderError("");setDialog({mode:item?"edit":"create",folder:item,ids:item?[]:marked});},
+            onMove:(ids,id)=>void saveFolder({action:"move",folder_id:id,test_ids:ids}),
+          }:undefined}/>
+        {allowMove&&<p className={styles.panelHint}>{marked.length?<button type="button" onClick={()=>setDialog({mode:"move",ids:marked})}>Переместить выбранные ({marked.length})</button>:"Перетащите тест в папку или отметьте несколько тестов."}</p>}
+      </>}
+      {dialog&&currentDirection&&navigation?<FolderEditor dialog={dialog} error={folderError} busy={folderBusy} direction={directionName} groups={navigation.folders}
+        close={()=>{setDialog(undefined);setFolderError("");}} save={c=>void saveFolder(c)}/>:folderError?<p role="alert">{folderError}</p>:null}
+      {!root&&!loadingTests && !error ? <p className={styles.resultsSummary}>Найдено тестов: <strong>{totalItems}</strong></p> : null}
 
       {loadingTests ? (
         <LoadingState
@@ -882,7 +930,7 @@ export function AdminTestsSection() {
             Повторить
           </Button>
         </div>
-      ) : filteredTests.length === 0 ? (
+      ) : root ? null : browsing&&filteredTests.length===0&&navigation ? <p className={styles.panelHint}>{folder?"В папке нет тестов по выбранным условиям.":"Вне папок нет тестов по выбранным условиям."}</p> : filteredTests.length === 0 ? (
         <div className={styles.stateBox}>
           <p>{unfilteredEmpty ? "Тестов пока нет" : "По фильтрам ничего не найдено"}</p>
           {unfilteredEmpty ? (
@@ -923,18 +971,27 @@ export function AdminTestsSection() {
               return (
                 <article
                   key={testId}
+                  draggable={allowMove&&!test.isArchived}
+                  onDragStart={e=>{
+                    if(!allowMove||test.isArchived)return;
+                    e.dataTransfer.effectAllowed="move";
+                    e.dataTransfer.setData(dragType,moveIDs(testId).join(","));
+                  }}
                   className={`${styles.listCard} ${external ? styles.listCardExternal : ""}`}
                   data-openable={open ? "" : undefined}
                   data-multi-mode={multiMode}
                   onClick={open ? event => { if (isCardClick(event)) open(); } : undefined}
                 >
                   <div className={styles.listCardHead}>
+                    {allowMove&&!test.isArchived&&<MoveTest title={getAdminTestTitle(test)} selected={marked.includes(testId)}
+                      select={()=>mark(prev=>prev.includes(testId)?prev.filter(id=>id!==testId):[...prev,testId])}
+                      move={()=>{setFolderError("");setDialog({mode:"move",ids:moveIDs(testId)});}}/>}
                     {multiMode && <span className={styles.multiBadge}>
                       {multiMode === "complex" ? <Boxes size={15} aria-hidden /> : <Layers3 size={15} aria-hidden />}
                       {multiMode === "complex" ? "Комплексный мультитест" : "Тематический мультитест"}
                     </span>}
                     {BFF_DEV && test.directionName && !(multiMode === "complex" && test.directionName === complexTestDirection.name) ? <span className={styles.catalogDirection}>
-                      <BookOpen size={14} aria-hidden />{test.directionName}
+                      <BookOpen size={14} aria-hidden />{test.directionName}{explorer&&catalogSearch&&test.folderName?" › "+test.folderName:""}
                     </span> : null}
                     <h3 className={styles.listCardTitle}>{getAdminTestTitle(test)}</h3>
                     {BFF_DEV ? <p className={styles.panelHint}>{external ? "Внешний тест выбранного подразделения" : <>Владелец: {test.ownerDivisionName}<br />{test.isArchived?"Архивирован":test.isOwner?"Свой тест":test.isAttached?"Общее подключение":"Доступен в банке"}{test.origin?" · независимая копия":""} · {test.questionLimit != null ? `выдаётся ${test.questionLimit} из ${test.questionCount}` : `${test.questionCount} вопросов`}</>}</p> : null}

@@ -7,6 +7,7 @@ export type AdminTestStatus = "active" | "upcoming" | "ended" | "external" | "hi
 export type AdminTestStatusFilter = "all" | AdminTestStatus;
 
 export interface AdminTestListItem {
+  folderName?: string;
   multiMode?: import("./multitest-types").MultiMode;
   id: string;
   externalActions?: { can_edit: boolean; can_delete: boolean; can_view_results: boolean };

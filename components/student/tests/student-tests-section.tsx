@@ -1,5 +1,7 @@
 "use client";
 
+import { foldersEnabled, type Folder } from "@/lib/bff/test-folders";
+import { CatalogFolders, CatalogSearch } from "@/components/test-folders/catalog";
 import { useCabinetChrome } from "@/contexts/cabinet-chrome-context";
 import { usePullToRefresh, PullRefreshIndicator } from "../shared/pull-to-refresh";
 import { BFF_DEV } from "@/lib/config";
@@ -46,8 +48,19 @@ export function StudentTestsSection() {
   const returnPosition = useRef<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [viewMode, setViewMode] = useState<TestsViewMode>("overview");
+  const [ready,setReady]=useState(!foldersEnabled);
+  useEffect(()=>{
+    if(!foldersEnabled)return;
+    const timer=window.setTimeout(()=>{
+      if(new URLSearchParams(window.location.search).get("catalog")==="all")setViewMode("catalog");
+      setReady(true);
+    },0);
+    return ()=>window.clearTimeout(timer);
+  },[]);
   const [directions, setDirections] = useState<Direction[]>([]);
   const [directionName, setDirectionName] = useState("");
+  const [folder,setFolder]=useState<Folder>();
+  const [dates,setDates]=useState({startDate:"",endDate:""});
   const [page, setPage] = useState(1);
   const [loadingDirections, setLoadingDirections] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,13 +141,20 @@ export function StudentTestsSection() {
     };
   }, [viewMode]);
 
+  const explorer=BFF_DEV && foldersEnabled && viewMode==="catalog";
+  const selectedDirection=directions.find(d=>d.id!==0&&d.name===directionName);
+  const browsing=explorer&&!searchQuery.trim();
+  const root=browsing&&!selectedDirection;
+  const directionId=browsing?selectedDirection?.id:undefined;
+  const folderId=directionId?(folder?.id??"none"):undefined;
   const loadPage = useCallback(async (requestedPage: number, signal: AbortSignal) => {
-    const limit = desktop ? 12 : isMobileLayout ? 6 : undefined;
-    const filters = { signal, search: searchQuery, status: statusFilter };
+    const limit = root ? 1 : desktop ? 12 : isMobileLayout ? 6 : undefined;
+    const filters = { signal, search: searchQuery, status: statusFilter, ...(explorer ? {dates,folders:true,folderId,directionId} : {}) };
     const response = viewMode === "overview"
       ? await fetchStudentAvailableTests(requestedPage, limit, filters)
-      : await fetchTestsWithSessions(directionName, requestedPage, limit, filters);
+      : await fetchTestsWithSessions(explorer&&!browsing?"Все направления":directionName, requestedPage, limit, filters);
     signal.throwIfAborted();
+    if(root&&response.navigation) return {...response,tests:[],sessions:[],pagination:undefined};
     let loadedTests = Array.isArray(response.tests) ? response.tests : [];
     const localBundles = await listV2Bundles().catch(() => []);
     signal.throwIfAborted();
@@ -151,12 +171,12 @@ export function StudentTestsSection() {
         if (!ids.has(local.testId) && local.localStatus !== "uploaded") loadedTests.push(mergeLocalAttempt({ id: local.testId, title: local.testTitle, status: "running" }, local));
       }
     }
-    if (!isMobileLayout && response.pagination?.total_pages && requestedPage > response.pagination.total_pages) setPage(response.pagination.total_pages);
+    if ((!isMobileLayout||explorer) && response.pagination?.total_pages && requestedPage > response.pagination.total_pages) setPage(response.pagination.total_pages);
     return { ...response, tests: loadedTests, sessions: Array.isArray(response.sessions) ? response.sessions : [] };
-  }, [viewMode, directionName, isMobileLayout, desktop, searchQuery, statusFilter]);
-  const { tests, sessions, pagination, loading: loadingTests, error: testsError, hasNext, loadNext, retry, refreshChecking } = useTestsFeed({
-    queryKey: JSON.stringify([desktop ? "desktop" : "compact", viewMode, viewMode === "catalog" ? directionName : "", searchQuery, statusFilter]),
-    mobile: isMobileLayout, page, enabled: viewMode === "overview" || Boolean(directionName), revision: reloadToken, loadPage,
+  }, [viewMode, directionName, isMobileLayout, desktop, searchQuery, statusFilter, dates,explorer,browsing,folderId,directionId,root]);
+  const { tests, sessions, pagination, navigation, loading: loadingTests, error: testsError, hasNext, loadNext, retry, refreshChecking } = useTestsFeed({
+    queryKey: JSON.stringify([desktop ? "desktop" : "compact", viewMode, viewMode === "catalog" ? directionName : "", searchQuery, statusFilter,dates,folderId]),
+    mobile: isMobileLayout && !explorer, page, enabled: ready && (viewMode === "overview" || Boolean(directionName)), revision: reloadToken, loadPage,
   });
 
   const refreshFeed = useCallback(() => setReloadToken(value => value + 1), []);
@@ -184,6 +204,7 @@ export function StudentTestsSection() {
     ? selectedTestId : filteredTests[0] ? getTestId(filteredTests[0]) : null;
 
   const resetFilters = useCallback(() => {
+    setFolder(undefined);setDates({startDate:"",endDate:""});
     setStatusFilter("all"); setSearchTerm(""); setSearchQuery("");
     setSelectedTestId(null); setPage(1);
   }, []);
@@ -324,7 +345,7 @@ export function StudentTestsSection() {
   );
 
   const openCatalog = useCallback(() => {
-    setDesktopDetailOpen(false); resetFilters(); setViewMode("catalog");
+    setDesktopDetailOpen(false); resetFilters(); if(foldersEnabled&&BFF_DEV)setDirectionName("Все направления"); setViewMode("catalog");
   }, [resetFilters]);
 
   const backToOverview = useCallback(() => {
@@ -335,6 +356,7 @@ export function StudentTestsSection() {
 
   const handlePageChange = useCallback((nextPage: number) => {
     setPage(nextPage);
+    if (feedScroll.current) feedScroll.current.scrollTop=0;
     setSelectedTestId(null);
     setMobileSheetOpen(false);
     if (desktop) window.scrollTo({ top: 0, behavior: "instant" }); else listRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -370,7 +392,17 @@ export function StudentTestsSection() {
 
       {searchOpen ? <TestsSearchScreen initial={{ query: searchTerm, direction: directionName, status: statusFilter }} directions={directions} titles={[...new Set(tests.map(getTestTitle))]} loading={loadingDirections} onClose={() => setSearchOpen(false)} onApply={(values: TestsSearchValues) => { setSearchTerm(values.query); setSearchQuery(values.query); setDirectionName(values.direction); setStatusFilter(values.status); setPage(1); setSelectedTestId(null); setSearchOpen(false); }}/> : null}
       <div className={styles.page} data-desktop-detail={desktop && desktopDetailOpen ? "true" : undefined} inert={Boolean(attemptLaunch || reviewLaunch)}>
-        {desktop ? !desktopDetailOpen ? <>
+        {explorer ? !(desktop&&desktopDetailOpen)&&<>
+          <nav className={desktop?styles.desktopTabs:styles.viewTabs} aria-label="Каталог тестов">
+            <button type="button" onClick={backToOverview}>Доступные</button>
+            <button type="button" aria-current="page" onClick={openCatalog}>Все тесты</button>
+          </nav>
+          <CatalogSearch value={searchTerm} status={statusFilter} dates={dates} change={(text,status,next)=>{
+            setSearchTerm(text);setStatusFilter(status);setDates(next);setPage(1);setSelectedTestId(null);
+            if(!text.trim())setSearchQuery("");
+            if(feedScroll.current)feedScroll.current.scrollTop=0;
+          }}/>
+        </> : desktop ? !desktopDetailOpen ? <>
           <nav className={styles.desktopTabs} aria-label="Каталог тестов"><button type="button" aria-current={isOverview ? "page" : undefined} onClick={backToOverview}>Доступные</button><button type="button" aria-current={!isOverview ? "page" : undefined} onClick={openCatalog}>Все тесты</button></nav>
           {!isOverview ? <DesktopCatalogToolbar key={searchQuery} search={searchQuery} searchLabel="Найти тест" fields={[
             {key:"direction",label:"Направление",value:directionName,options:directions.map(item=>({value:item.name,label:item.name}))},
@@ -384,7 +416,7 @@ export function StudentTestsSection() {
           <button type="button" className={styles.catalogSearch} onClick={() => setSearchOpen(true)} aria-label="Изменить поиск тестов"><Search size={19}/><span><strong>{searchTerm || "Все тесты"}</strong><small>{directionName || "Все направления"} · {statusFilter === "all" ? "Все статусы" : TESTS_STATUS_LABELS[statusFilter]}</small></span></button>
         </div>}
 
-        {error || testsError ? <div className={styles.alert} role="alert">{error || testsError}{!isMobileLayout && testsError ? <button type="button" onClick={retry}>Повторить загрузку</button> : null}</div> : null}
+        {error || testsError ? <div className={styles.alert} role="alert">{error || testsError}{(explorer||!isMobileLayout) && testsError ? <button type="button" onClick={retry}>Повторить загрузку</button> : null}</div> : null}
         {loadingDirections ? <LoadingState label="Загрузка направлений…" variant="inline" /> : null}
         {!isOverview && !loadingDirections && !directions.length && !error ? <p className={styles.listEmptyText}>Направления не найдены</p> : null}
 
@@ -400,7 +432,9 @@ export function StudentTestsSection() {
             <div ref={feedScroll} className={styles.feedScroll} role="region" aria-label="Лента тестов" tabIndex={0}>
 
             <PullRefreshIndicator distance={pullDistance} loading={loadingTests && filteredTests.length > 0 && pullDistance > 0}/>
-            {filteredTests.length > 0 ? (
+            {browsing&&navigation&&<CatalogFolders navigation={navigation} directions={directions} direction={selectedDirection} folder={folder}
+              onOpen={(name,next)=>{setDirectionName(name||"Все направления");setFolder(next);handlePageChange(1);if(feedScroll.current)feedScroll.current.scrollTop=0;}}/>}
+            {root||browsing&&!folder&&navigation?.folders.length&&!filteredTests.length?null:filteredTests.length > 0 ? (
               desktop ? <TestsDesktopList tests={filteredTests} sessions={sessionMap} onSelect={handleSelectTest}/> : <div className={styles.list} data-layout={isOverview ? "cards" : "rows"}>
                 {filteredTests.map((test) => (
                   <TestsListItem
@@ -427,12 +461,12 @@ export function StudentTestsSection() {
               </div>
             ) : null}
 
-            {isMobileLayout ? <TestsFeedEnd hasNext={hasNext} loading={loadingTests} error={testsError} paused={Boolean(searchOpen || mobileSheetOpen || attemptLaunch || reviewLaunch)} count={filteredTests.length} onLoad={loadNext} onRetry={retry} /> : desktop && pagination && pagination.total_pages <= 1 ? <p className={styles.desktopCount}>Тестов: {pagination.total_items}</p> : <TestsPagination pagination={pagination} onPageChange={handlePageChange} disabled={loadingTests} />}
+            {root||browsing&&!filteredTests.length?null:isMobileLayout&&!explorer ? <TestsFeedEnd hasNext={hasNext} loading={loadingTests} error={testsError} paused={Boolean(searchOpen || mobileSheetOpen || attemptLaunch || reviewLaunch)} count={filteredTests.length} onLoad={loadNext} onRetry={retry} /> : (desktop||explorer) && pagination && pagination.total_pages <= 1 ? <p className={styles.desktopCount}>Тестов: {pagination.total_items}</p> : <TestsPagination pagination={pagination} onPageChange={handlePageChange} disabled={loadingTests} />}
 
             </div>
           </section>
 
-          {!isMobileLayout && (!desktop || desktopDetailOpen) ? (
+          {!root && !isMobileLayout && (!desktop || desktopDetailOpen) ? (
             <TestDetailPanel
               variant={desktop ? "page" : "inline"}
               onClose={() => setDesktopDetailOpen(false)}

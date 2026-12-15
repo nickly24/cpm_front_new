@@ -94,7 +94,7 @@ export function useTestsFeed({ queryKey, mobile, page, enabled, revision, loadPa
     const sessions = new Map(pages.flatMap(value => value.sessions).map(session => [session.id, session]));
     const last = pages.at(-1);
     const pagination = entry?.snapshot?.pagination ?? null;
-    return { tests: [...tests.values()], sessions: [...sessions.values()], pagination,
+    return { navigation:last?.navigation, tests: [...tests.values()], sessions: [...sessions.values()], pagination,
       hasNext: Boolean(last?.tests.length && (!pagination || pages.length < pagination.total_pages)) };
   }, [entry?.snapshot]);
   return { ...result, loading: enabled && (entry?.loading ?? true), error: entry?.error ?? null,

@@ -29,3 +29,12 @@ describe("one administrative catalogue server page",()=>{
   const {testsCatalogPage}=await import("./tests-admin");for(const filter of [{page:0},{page:1.5},{limit:101},{limit:0},{page:20000}])await expect(testsCatalogPage(filter)).rejects.toThrow("страница");expect(domain).not.toHaveBeenCalled();
  });
 });
+
+it("requests folder metadata only for division pages",async()=>{
+ const {testsCatalogPage}=await import("./tests-admin");
+ domain.mockResolvedValue({items:[],total:0,limit:6,offset:0,status_counts:{all:0}});
+ await testsCatalogPage({directionId:13,folders:true,folderId:"none"});
+ await testsCatalogPage({bank:true,folders:true,folderId:"none"});
+ expect(domain.mock.calls[0][0]).toContain("folders=1&folder_id=none");
+ expect(domain.mock.calls[1][0]).not.toContain("folder");
+});

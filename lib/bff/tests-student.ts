@@ -1,3 +1,4 @@
+import { folderParams, type FolderQuery, type Navigation } from "./test-folders";
 import { complexTestDirection, type MultiMode } from "@/lib/admin/multitest-types";
 import { domain, getIdentity } from "./client";
 import { BFF_EXTERNAL_TESTS_DEV } from "@/lib/config";
@@ -15,18 +16,19 @@ interface Grade { score: number; earned_points: number; max_points: number; ques
 interface Attempt { id: string; account_id: number; organization_id: number; division_id: number; test_id: string; test_version_id: string; practice: boolean; status: string; started_at: string; completed_at: string | null; answer_deadline: string; upload_deadline: string; server_time: string; question_order: number[]; questions: Question[]; answers: Answer[]; commits: { commit_id: string; sequence: number; question_id: number; value: string | string[]; answered_at: string }[]; calculation_status: string; submission_id: string | null; result: Grade | null }
 interface Submission { attempt_id: string; submission_id: string; test_id: string; accepted_at: string; submission_status: string; calculation_status: string; result: Grade | null }
 
-export interface StudentTestsFilters { signal?: AbortSignal; search?: string; status?: TestStatusFilter; dates?: TestsDateFilter }
+export interface StudentTestsFilters extends FolderQuery { directionId?: number; signal?: AbortSignal; search?: string; status?: TestStatusFilter; dates?: TestsDateFilter }
 
 interface CatalogAttemptSummary { id: string; answer_deadline: string; upload_deadline: string; answered_count: number; total_questions: number }
 interface CatalogSessionSummary { id: string; completed_at: string | null; score: number | null; calculation_status: string }
 interface StudentCatalogRow {
+  folder_name?: string;
   multitest_mode?: MultiMode;
   id: string; organization_id: number; division_id: number; account_id: number; direction_id: number; direction_name: string; title: string;
   start_at: string | null; end_at: string | null; time_limit_minutes: number; question_count?: number; status: StudentTestItem["status"];
   access: Access | null; active_attempt: CatalogAttemptSummary | null; session: CatalogSessionSummary | null;
   is_external: boolean; date?: string; has_result: boolean; rate: number | null;
 }
-interface StudentCatalogPage extends Page<StudentCatalogRow> { server_time: string }
+interface StudentCatalogPage extends Page<StudentCatalogRow> { navigation?: Navigation; server_time: string }
 
 export async function studentDirections(signal?: AbortSignal): Promise<Direction[]> {
   return [{ id: 0, name: "Все направления" }, ...await domain<Direction[]>("/core/directions", { signal }), complexTestDirection];
@@ -72,11 +74,12 @@ export async function studentCatalog(directionName: string | null, page: number,
     if (`${live?.context_revision}:${live?.user.organization_id}:${live?.user.division_id}:${live?.user.account_id}` !== snapshot) throw new Error("Кабинет изменился. Обновите список.");
   };
   assertCurrentContext();
-  const directions = directionName && directionName !== "Все направления" ? await studentDirections(filters.signal) : [];
+  const directions = filters.directionId == null && directionName && directionName !== "Все направления" ? await studentDirections(filters.signal) : [];
   assertCurrentContext();
-  const selected = directions.find(d => d.name === directionName);
+  const selected = filters.directionId ? {id:filters.directionId} : directions.find(d => d.name === directionName);
   if (directionName && directionName !== "Все направления" && !selected) throw new Error("Направление больше недоступно");
   const params = new URLSearchParams();
+  if (!overview) folderParams(params, filters);
   if (selected?.id) params.set("direction_id", String(selected.id));
   if (filters.search?.trim()) params.set("q", filters.search.trim());
   if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new Error("Некорректная страница тестов");
@@ -96,9 +99,10 @@ export async function studentCatalog(directionName: string | null, page: number,
     if (row.organization_id !== organization || row.division_id !== division || row.account_id !== identity.user.account_id) throw new Error("Некорректная область каталога тестов");
     if (seen.has(row.id)) throw new Error("Список тестов изменился. Повторите загрузку.");
     seen.add(row.id);
+    const path = row.folder_name && filters.search?.trim() ? row.direction_name + " › " + row.folder_name : row.direction_name;
     if (row.is_external) {
       if (!BFF_EXTERNAL_TESTS_DEV || row.status !== "external" || row.access || row.active_attempt || row.session || row.rate !== null && (!Number.isFinite(row.rate) || row.rate < 0 || row.rate > 100)) throw new Error("Некорректный внешний тест");
-      return { id: row.id, title: row.title, name: row.title, date: row.date, directionName: row.direction_name,
+      return { id: row.id, title: row.title, name: row.title, date: row.date, directionName: path,
         isExternal: true, externalTest: true, status: "external", hasResult: row.has_result, rate: row.has_result ? row.rate : null,
         canStart: false, canPractice: false, canResume: false, canViewResults: false };
     }
@@ -110,7 +114,7 @@ export async function studentCatalog(directionName: string | null, page: number,
       score: row.session.calculation_status === "ready" ? row.session.score ?? undefined : undefined, calculationStatus: row.session.calculation_status });
     const attempt = row.active_attempt;
     return {
-      id: row.id, multiMode:row.multitest_mode, title: row.title, directionName: row.direction_name, startDate: row.start_at, endDate: row.end_at,
+      id: row.id, multiMode:row.multitest_mode, title: row.title, directionName: path, startDate: row.start_at, endDate: row.end_at,
       timeLimitMinutes: row.time_limit_minutes, questionCount: attempt?.total_questions ?? row.question_count, status: row.status, isCompleted: accepted,
       canStart: access.official_access_allowed && !access.attempt_id,
       canResume: access.official_reason === "resume_attempt", canSubmitExpired: access.official_reason === "pending_upload",
@@ -122,7 +126,7 @@ export async function studentCatalog(directionName: string | null, page: number,
         answeredCount: attempt.answered_count, totalQuestions: attempt.total_questions } : null,
     };
   });
-  return { success: true, tests, sessions, serverTimeMoscow: catalog.server_time,
+  return { success: true, tests, sessions, navigation:catalog.navigation, serverTimeMoscow: catalog.server_time,
     pagination: { current_page: page, total_pages: Math.max(1, Math.ceil(catalog.total / limit)), total_items: catalog.total, items_per_page: limit } };
 }
 

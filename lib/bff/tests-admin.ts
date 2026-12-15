@@ -1,4 +1,5 @@
 /** Boundary between the current React administration screens and the tests owner DTOs. */
+import { folderParams, type FolderQuery, type Navigation } from "./test-folders";
 import { domain, getIdentity } from "@/lib/bff/client";
 import { BFF_EXTERNAL_TESTS_DEV } from "@/lib/config";
 import { externalAdminItem, externalCatalog, externalResultItems } from "./external-tests";
@@ -66,7 +67,7 @@ export function testsListItem(t:OwnerTest):AdminTestListItem {
   return {id:t.id,multiMode:t.multitest_mode,title:t.title,startDate:s.start_at,endDate:s.end_at,timeLimitMinutes:s.time_limit_minutes,published:s.published,visible:s.answers_visible,description:t.description,directionName:t.direction_name,ownerDivisionId:t.owner_division_id,ownerDivisionName:t.owner_division_name,isOwner:t.is_owner,isAttached:t.is_attached,isArchived:t.is_archived,bankAvailable:t.bank_available,origin:t.origin,actions:t.actions,revision:t.revision,questionCount:t.question_count,questionLimit:s.question_limit};
 }
 export interface TestsCatalogFilter {bank?:boolean;direction?:string;relation?:string;ownerDivisionId?:string;archived?:string;q?:string}
-export interface TestsCatalogPageQuery extends TestsCatalogFilter {
+export interface TestsCatalogPageQuery extends TestsCatalogFilter, FolderQuery {
   page?: number;
   limit?: number;
   directionId?: number;
@@ -76,6 +77,7 @@ export interface TestsCatalogPageQuery extends TestsCatalogFilter {
   signal?: AbortSignal;
 }
 export interface TestsCatalogPage {
+  navigation?: Navigation;
   items: AdminTestListItem[];
   total: number;
   limit: number;
@@ -90,6 +92,7 @@ export async function testsCatalogPage(filter: TestsCatalogPageQuery = {}): Prom
     throw new Error("Некорректная страница списка тестов");
   }
   const query = new URLSearchParams({ view: "admin", limit: String(limit), offset: String((page - 1) * limit), include_external: String(BFF_EXTERNAL_TESTS_DEV && !filter.bank) });
+  if (!filter.bank) folderParams(query, filter);
   if (filter.directionId) query.set("direction_id", String(filter.directionId));
   else if (filter.direction) query.set("direction_id", String(await directionId(filter.direction)));
   if (filter.q?.trim()) query.set("q", filter.q.trim());
@@ -99,7 +102,7 @@ export async function testsCatalogPage(filter: TestsCatalogPageQuery = {}): Prom
   if (filter.status && filter.status !== "all") query.set("status", filter.status);
   if (filter.dateFrom) query.set("date_from", filter.dateFrom);
   if (filter.dateTo) query.set("date_to", filter.dateTo);
-  type Response = Page<{ test?: OwnerTest; external_test?: Parameters<typeof externalAdminItem>[0] }> & { status_counts: Record<string, number> };
+  type Response = Page<{ folder_name?: string; test?: OwnerTest; external_test?: Parameters<typeof externalAdminItem>[0] }> & { navigation?: Navigation; status_counts: Record<string, number> };
   const data = await domain<Response>(`/tests/${filter.bank ? "bank" : "catalog"}?${query}`, { signal: filter.signal });
   if (!Array.isArray(data.items) || data.items.length > limit || data.limit !== limit || !Number.isSafeInteger(data.total) || data.total < 0 ||
       !Number.isSafeInteger(data.offset) || data.offset < 0 || !data.status_counts || !Number.isSafeInteger(data.status_counts.all) ||
@@ -107,11 +110,11 @@ export async function testsCatalogPage(filter: TestsCatalogPageQuery = {}): Prom
     throw new Error("Некорректный ответ страницы тестов. Проверьте версию сервера");
   }
   const items = data.items.map(row => {
-    if (row.test && !row.external_test) return testsListItem(remember(row.test));
-    if (row.external_test && !row.test) return externalAdminItem(row.external_test);
+    if (row.test && !row.external_test) return {...testsListItem(remember(row.test)),folderName:row.folder_name};
+    if (row.external_test && !row.test) return {...externalAdminItem(row.external_test),folderName:row.folder_name};
     throw new Error("Некорректная карточка теста");
   });
-  return { items, total: data.total, limit: data.limit, offset: data.offset, statusCounts: data.status_counts };
+  return { items, navigation:data.navigation, total: data.total, limit: data.limit, offset: data.offset, statusCounts: data.status_counts };
 }
 
 export async function testsCatalog(filter:TestsCatalogFilter={}):Promise<AdminTestListItem[]> {
