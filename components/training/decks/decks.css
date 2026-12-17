@@ -1,0 +1,3212 @@
+.neo {
+  --ink: #232239;
+  --mut: #706e81;
+  --line: #e9e7e6;
+  --orange: #fb6c45;
+  --purple: #6850ba;
+  font:
+    400 16px/1.4 "CPM Ubuntu",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: #fcfbf9;
+  min-height: 100dvh;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.1px;
+}
+.neo * {
+  box-sizing: border-box;
+}
+.neo .wrap {
+  max-width: 1160px;
+  padding: 34px 38px 72px;
+  margin: auto;
+}
+.neo h1,
+.neo h2,
+.neo h3 {
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.7px;
+}
+.neo h1 {
+  font-size: 36px;
+  letter-spacing: -1.2px;
+}
+.neo h2 {
+  font-size: 26px;
+}
+.neo h3 {
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.neo p,
+.neo small,
+.neo .tiny,
+.neo .muted {
+  color: var(--mut);
+  font-size: 15px;
+}
+.neo .tiny,
+.neo small {
+  font-size: 14px;
+}
+.neo svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.85;
+}
+.neo button,
+.neo .row,
+.neo .identity,
+.neo .tag,
+.neo .nav,
+.neo .find,
+.neo .tools,
+.neo .pills,
+.neo .summary,
+.neo .colors,
+.neo .intro,
+.neo .check,
+.neo .choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.neo .row,
+.neo .choice {
+  justify-content: space-between;
+}
+.neo .left {
+  justify-content: flex-start;
+}
+.neo button {
+  text-align: inherit;
+  font: inherit;
+  font-weight: 500;
+  color: inherit;
+  cursor: pointer;
+  justify-content: center;
+  transition:
+    background 0.18s,
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+.neo button:active:not(:disabled) {
+  transform: scale(0.975);
+}
+.neo button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.neo .ic,
+.neo .soft,
+.neo .hot,
+.neo .back {
+  border-radius: 15px;
+  min-height: 46px;
+  padding: 0 19px;
+  font-weight: 500;
+  justify-content: center;
+  white-space: nowrap;
+}
+.neo .ic {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+  flex: none;
+}
+.neo .soft {
+  background: #f0eef7;
+  color: #473a73;
+}
+.neo .hot {
+  background: var(--orange);
+  color: white;
+  box-shadow:
+    0 4px 9px #ce502020,
+    inset 0 1px 0 #ffffff26;
+}
+.neo .hot:hover {
+  background: #ed572f;
+}
+.neo .hot svg {
+  stroke-width: 2.25;
+}
+.neo .ic.hot svg {
+  width: 24px;
+  height: 24px;
+}
+.neo .hot span {
+  font-size: 14px;
+  border-left: 1px solid #ffffff60;
+  margin-left: 3px;
+  padding-left: 12px;
+}
+.neo .link,
+.neo .back {
+  font-weight: 500;
+  color: #514765;
+}
+.neo .link svg {
+  width: 17px;
+}
+.neo .back {
+  padding: 0 8px 0 0;
+}
+.neo .link:hover,
+.neo .back:hover {
+  color: var(--purple);
+}
+.neo .soft:hover,
+.neo .ic:not(.hot):hover {
+  background: #eae5f9;
+}
+.neo .identity {
+  font-size: 15px;
+  font-weight: 500;
+}
+.neo .identity img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffc79c;
+}
+.neo .identity span {
+  color: var(--mut);
+  font-weight: 400;
+  padding-left: 12px;
+  margin-left: 4px;
+  border-left: 1px solid #dedbe1;
+}
+.neo .nav {
+  border-bottom: 1px solid var(--line);
+  gap: 30px;
+  margin-top: 17px;
+  margin-bottom: 21px;
+}
+.neo .nav button:not(.ic) {
+  font-size: 17px;
+  color: var(--mut);
+  padding: 18px 0 19px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.neo .nav button.sel {
+  color: var(--ink);
+  border-color: var(--orange);
+}
+.neo .nav .ic {
+  margin-left: auto;
+  margin-bottom: 7px;
+}
+
+.neo .meter {
+  height: 6px;
+  width: 100%;
+  border-radius: 10px;
+  background: #efedf1;
+  overflow: hidden;
+}
+.neo .meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--orange);
+  transition: width 0.24s;
+}
+.neo .tools {
+  gap: 12px;
+  margin: 19px 0 15px;
+}
+.neo .find,
+.neo .select,
+.neo .panel > select,
+.neo .edit input,
+.neo textarea {
+  position: relative;
+  color: var(--ink);
+  border: 1px solid #e3e0e1;
+  background: white;
+  border-radius: 15px;
+  min-height: 48px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+.neo .find {
+  flex: 1;
+  padding: 0 15px;
+  color: #79748a;
+}
+.neo .find input {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  outline: none;
+  font-size: 16px;
+}
+.neo .find .ic {
+  width: 26px;
+  min-height: 26px;
+  box-shadow: none;
+}
+.neo .find:focus-within,
+.neo .select:focus-within {
+  border-color: #a797d9;
+  box-shadow: 0 0 0 3px #e4defa66;
+}
+.neo select {
+  cursor: pointer;
+}
+.neo .select select {
+  display: block;
+  color: inherit;
+  width: 100%;
+  appearance: none;
+  padding: 0 41px 0 16px;
+  font-size: inherit;
+  min-height: 46px;
+  outline: 0;
+}
+.neo .select svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 12px;
+  pointer-events: none;
+  width: 17px;
+  color: #79748a;
+}
+.neo .pills {
+  gap: 7px;
+  overflow: auto;
+  margin: 14px 0 22px;
+  scrollbar-width: none;
+  padding: 2px 0;
+  flex-wrap: wrap;
+}
+.neo .pills button {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+  background: #f0efed;
+  color: #625f70;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+.neo .pills button.sel {
+  background: var(--ink);
+  color: white;
+}
+.neo .pills button:not(.sel):hover {
+  background: #e9e4f6;
+}
+.neo .tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.neo .tile {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  text-align: left;
+  padding: 15px;
+  box-shadow: 0 3px 6px #46293e04;
+}
+.neo .tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px #412e5410;
+  border-color: #dcd5ea;
+}
+.neo .tile > svg {
+  color: #a09cab;
+}
+.neo .tBody {
+  flex: 1;
+  min-width: 0;
+}
+.neo .tag {
+  gap: 6px;
+  color: #7453b5;
+  font-size: 13px;
+  font-weight: 500;
+}
+.neo .tag svg {
+  width: 16px;
+  height: 16px;
+}
+.neo .tag.test,
+.neo .tag.revise {
+  color: #b64c2b;
+}
+.neo .tag.exam,
+.neo .tag.live {
+  color: #187460;
+}
+.neo .tag.student {
+  color: #5847cb;
+}
+.neo .tag.private,
+.neo .tag.own:not(.pending, .live, .revise) {
+  color: #726b7f;
+}
+.neo .tBody h3 {
+  margin: 6px 0;
+}
+.neo .tBody .tiny {
+  font-weight: 400;
+  font-size: 13px;
+}
+.neo .tiny span {
+  color: #a04a27;
+}
+.neo .tBody .meter {
+  margin-top: 11px;
+  height: 5px;
+}
+
+.neo .art {
+  width: 118px;
+  height: 110px;
+  position: relative;
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at top left, #ffffff4a, transparent 70%), var(--bg);
+  flex: none;
+  color: var(--fg);
+  display: grid;
+  place-items: center;
+}
+
+.neo .intro {
+  margin: 18px 0 24px;
+}
+.neo .empty,
+.neo .finish {
+  text-align: center;
+  padding: 50px 5%;
+}
+.neo .empty > svg,
+.neo .finish > svg {
+  color: var(--purple);
+  margin: 0 auto 20px;
+  width: 56px;
+  height: 56px;
+}
+.neo .empty button,
+.neo .more {
+  margin: 24px auto 0;
+}
+.neo .top {
+  margin-bottom: 22px;
+}
+.neo .hero {
+  background: white;
+  display: grid;
+  grid-template-columns: 22% 1fr 245px;
+  align-items: center;
+  gap: 32px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+}
+.neo .hero .art {
+  width: 100%;
+  height: 100%;
+  min-height: 190px;
+  border-radius: 18px;
+}
+.neo .hBody h1 {
+  font-size: 30px;
+  margin: 10px 0 24px;
+}
+.neo .hBody .row {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+.neo .hBody .tiny {
+  margin-top: 9px;
+  font-size: 13px;
+}
+.neo .launch {
+  display: grid;
+  gap: 10px;
+  border-left: 1px solid var(--line);
+  padding-left: 25px;
+}
+.neo .launch .select {
+  width: 100%;
+  font-size: 14px;
+}
+.neo .launch .hot {
+  min-height: 50px;
+}
+.neo .listHead {
+  margin: 32px 0 16px;
+}
+.neo .listHead small {
+  font-size: 16px;
+  background: #ebe8f3;
+  color: #635391;
+  line-height: 1;
+  padding: 5px 9px;
+  border-radius: 9px;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+.neo .item {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 8px;
+}
+.neo .item > button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 20px 0;
+  gap: 22px;
+  min-width: 0;
+}
+.neo .item > button:first-child > svg {
+  margin-left: auto;
+  opacity: 0;
+  color: var(--purple);
+  width: 17px;
+}
+.neo .item:hover > button:first-child > svg {
+  opacity: 1;
+}
+.neo .item h3 {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.neo .item p {
+  margin-top: 6px;
+  font-weight: 400;
+  white-space: pre-line;
+}
+.neo .number {
+  font-variant-numeric: tabular-nums;
+  color: #858092;
+  font-size: 14px;
+}
+.neo .item small {
+  color: #b74b28;
+  display: block;
+  margin-bottom: 6px;
+}
+.neo .item .ic {
+  color: #9b97a8;
+  min-height: 38px;
+  width: 38px;
+}
+.neo .item .yes {
+  background: #d7f3e8;
+  color: #157255;
+  box-shadow: none;
+}
+.neo .examtop {
+  font-size: 14px;
+  color: var(--mut);
+}
+.neo .panel {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: none;
+  border-radius: 25px;
+  background: white;
+  color: var(--ink);
+  width: min(480px, 94vw);
+  max-width: 100%;
+  padding: 24px;
+  max-height: 94dvh;
+  overflow: auto;
+  box-shadow: 0 25px 80px #221f3f21;
+}
+.neo .panel.wide {
+  width: min(640px, 94vw);
+}
+.neo .panel::backdrop {
+  background: #19143160;
+  backdrop-filter: blur(5px);
+}
+.neo .panel h2 {
+  font-size: 23px;
+}
+.neo .panel h3 {
+  margin: 22px 0 12px;
+}
+.neo .panel p {
+  margin: 10px 0;
+  line-height: 1.5;
+}
+.neo .panel .pills button {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 13px;
+  font-size: 17px;
+}
+.neo .choice {
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+}
+.neo .choice svg {
+  color: var(--purple);
+}
+.neo .full {
+  width: 100%;
+  margin-top: 20px;
+  min-height: 50px;
+}
+.neo .check {
+  font-weight: 500;
+  margin: 24px 0 12px;
+  cursor: pointer;
+}
+.neo .check input {
+  width: 20px;
+  height: 20px;
+  accent-color: #684ac0;
+}
+.neo .summary {
+  margin: 22px 0;
+  gap: 17px;
+}
+.neo .summary .art {
+  width: 86px;
+  height: 80px;
+}
+.neo .summary p {
+  margin: 3px 0;
+}
+.neo .notice {
+  border-radius: 18px;
+  padding: 19px 22px;
+  margin: 18px 0;
+  background: #efeafa;
+  color: #5438a1;
+}
+.neo .notice p {
+  color: #444054;
+  margin: 6px 0;
+}
+.neo .notice.revise {
+  background: #ffecdd;
+  color: #a04427;
+}
+.neo .notice.live {
+  color: #116552;
+  background: #dcf7ed;
+}
+.neo .edit {
+  max-width: 850px;
+  margin: auto;
+}
+.neo .edit .top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 10px 0;
+  background: #fcfbf9f2;
+  backdrop-filter: blur(12px);
+}
+.neo .editHero {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  margin: 24px 0;
+}
+.neo .editHero > div:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.neo .editHero .art {
+  width: 150px;
+  height: 142px;
+}
+.neo .edit label,
+.neo .panel label:not(.check) {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.neo .edit input,
+.neo textarea,
+.neo .panel > select {
+  padding: 12px 14px;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  font-size: 16px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.neo .entry {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 24px;
+}
+.neo .entry .ic {
+  background: none;
+  box-shadow: none;
+  width: 36px;
+  min-height: 36px;
+  color: #706a7d;
+}
+.neo .entry .ic:hover {
+  background: #f1edfe;
+}
+.neo .pair,
+.neo .decision {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 12px;
+}
+.neo .edit .add {
+  width: 54px;
+  height: 54px;
+  margin: 5px auto 30px;
+}
+.neo .danger {
+  color: #ba4521;
+  font-size: 14px;
+}
+.neo.play {
+  background:
+    radial-gradient(ellipse at 50% 32%, #ece5ff 0, transparent 70%), #f7f5fa;
+  overflow: hidden;
+}
+.neo .practice {
+  max-width: 640px;
+  margin: auto;
+  text-align: center;
+}
+.neo .playmeta {
+  margin: 28px 0 10px;
+  font-size: 14px;
+  color: #57516c;
+}
+.neo .practice .meter {
+  background: #dfdaec;
+}
+.neo .practice .meter i {
+  background: #8261de;
+}
+.neo .scene {
+  position: relative;
+  width: 100%;
+  height: clamp(260px, 49dvh, 470px);
+  perspective: 1400px;
+  margin: 32px auto;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  isolation: isolate;
+}
+.neo .scene:before,
+.neo .scene:after {
+  content: "";
+  position: absolute;
+  inset: 4% 3% -10px;
+  background: #d6c9f8;
+  border-radius: 25px;
+  z-index: -1;
+  transform: rotate(-2.4deg);
+}
+.neo .scene:after {
+  background: #ffe3cb;
+  transform: rotate(2.5deg);
+}
+.neo .flipper {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.36s cubic-bezier(0.2, 0.6, 0.35, 1);
+}
+.neo .flipper.turn {
+  transform: rotateY(180deg);
+}
+.neo .face {
+  position: absolute;
+  inset: 0;
+  background: white;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 28px;
+  gap: 20px;
+  align-items: center;
+  backface-visibility: hidden;
+  box-shadow:
+    0 8px 34px #44336c12,
+    0 0 0 1px #685b8612;
+}
+.neo .side1 {
+  transform: rotateY(180deg);
+  background: #f4f0ff;
+  color: #3c296c;
+}
+.neo .face small {
+  color: #ba4927;
+  font-weight: 500;
+}
+.neo .side1 small {
+  color: #603cab;
+}
+.neo .face strong {
+  font-size: clamp(22px, 3vw, 32px);
+  text-align: center;
+  overflow: auto;
+  line-height: 1.25;
+  letter-spacing: -0.7px;
+  white-space: pre-line;
+}
+.neo .face span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #756e83;
+  font-size: 14px;
+  font-weight: 400;
+}
+.neo .scene b {
+  position: absolute;
+  top: 15%;
+  padding: 10px 20px;
+  border-radius: 14px;
+  font-size: 20px;
+}
+.neo .right {
+  background: #d7f3e8;
+  color: #13724f;
+  left: 5%;
+}
+.neo .wrong {
+  background: #ffe4d1;
+  color: #ae4621;
+  right: 5%;
+}
+.neo .wide .scene {
+  height: clamp(225px, 42dvh, 370px);
+  margin: 22px 0 32px;
+}
+.neo .decision button {
+  min-height: 58px;
+  font-size: 18px;
+}
+.neo .decision .soft {
+  background: white;
+  box-shadow: 0 0 0 1px #e5e1eb;
+}
+.neo .keyhelp {
+  display: block;
+  margin-top: 24px;
+}
+.neo .finish {
+  max-width: 480px;
+  margin: 5vh auto 0;
+}
+.neo .finish p {
+  margin: 20px auto;
+}
+.admins .neo {
+  background: transparent;
+  min-height: 0;
+}
+.admins .neo .wrap {
+  padding: 12px 0;
+}
+.neo .queue {
+  display: grid;
+  grid-template-columns: 26% 1fr;
+  gap: 36px;
+}
+.neo .queue aside button {
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: 18px;
+  gap: 4px;
+}
+.neo .active {
+  background: #eee8ff;
+}
+.neo .queue article {
+  border-left: 1px solid var(--line);
+  padding-left: 30px;
+}
+.neo .queue h2 {
+  margin: 10px 0;
+}
+.neo .queue p {
+  margin-top: 6px;
+  white-space: pre-line;
+}
+.neo .qa {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.neo .decisions {
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 960px) {
+  .neo .tiles {
+    grid-template-columns: 1fr;
+  }
+  .neo .hero {
+    grid-template-columns: 145px 1fr;
+    gap: 18px;
+  }
+  .neo .launch {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1fr 140px;
+    padding: 0;
+    border: none;
+  }
+  .neo .hero .art {
+    min-height: 135px;
+  }
+  .neo .hBody h1 {
+    font-size: 24px;
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .neo .wrap {
+    padding: 17px 16px 58px;
+  }
+  .neo .head h1,
+  .neo h1 {
+    font-size: 27px;
+  }
+  .neo h2 {
+    font-size: 22px;
+  }
+  .neo .identity {
+    font-size: 0;
+    gap: 0;
+  }
+  .neo .identity span {
+    font-size: 13px;
+    margin-left: 8px;
+    padding-left: 8px;
+  }
+  .neo .identity img {
+    width: 32px;
+    height: 32px;
+  }
+  .neo .nav {
+    margin: 13px 0 16px;
+    gap: 18px;
+  }
+  .neo .nav button:not(.ic) {
+    font-size: 16px;
+    padding: 12px 0 16px;
+    gap: 6px;
+  }
+  .neo .nav svg {
+    width: 18px;
+  }
+
+  .neo .tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 15px 0 12px;
+    gap: 8px;
+  }
+  .neo .find {
+    grid-column: 1/-1;
+    min-height: 46px;
+  }
+  .neo .select {
+    min-height: 43px;
+    border-radius: 13px;
+    font-size: 14px;
+  }
+  .neo .select select {
+    min-height: 42px;
+    padding: 0 26px 0 11px;
+  }
+  .neo .select svg {
+    right: 8px;
+    width: 15px;
+  }
+  .neo .pills {
+    gap: 6px;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    margin: 12px -16px 16px;
+    padding: 2px 16px;
+  }
+  .neo .pills button {
+    padding: 0 13px;
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .neo .tiles {
+    gap: 10px;
+  }
+  .neo .tile {
+    gap: 12px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+  .neo .tile .art {
+    width: 24%;
+    height: auto;
+    aspect-ratio: 0.87;
+  }
+  .neo .tile > svg {
+    width: 16px;
+    display: none;
+  }
+  .neo .tag {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .neo .tag svg {
+    width: 14px;
+  }
+  .neo .tBody .tiny {
+    font-size: 12px;
+  }
+  .neo .tBody h3 {
+    font-size: 16px;
+    margin: 5px 0;
+  }
+  .neo .tBody .meter {
+    height: 4px;
+    margin-top: 9px;
+  }
+  .neo .intro {
+    font-size: 13px;
+    align-items: flex-start;
+  }
+  .neo .top {
+    margin-bottom: 16px;
+    gap: 6px;
+  }
+  .neo .top .left {
+    gap: 7px;
+  }
+  .neo .back {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .neo .top .soft {
+    padding: 0 10px;
+    font-size: 13px;
+    min-height: 42px;
+    gap: 6px;
+  }
+  .neo .top .soft svg {
+    width: 16px;
+  }
+  .neo .top .ic {
+    width: 40px;
+    min-height: 40px;
+  }
+  .neo .hero {
+    padding: 16px;
+    grid-template-columns: 26% 1fr;
+    gap: 16px 13px;
+    border-radius: 20px;
+  }
+  .neo .hero .art {
+    min-height: 100px;
+  }
+  .neo .hBody h1 {
+    font-size: 20px;
+    letter-spacing: -0.6px;
+    margin: 6px 0 12px;
+  }
+  .neo .hBody .tiny,
+  .neo .hBody .row {
+    font-size: 12px;
+  }
+  .neo .hBody .tiny {
+    margin-top: 5px;
+  }
+  .neo .hBody .row {
+    margin-bottom: 6px;
+  }
+  .neo .launch {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .neo .launch .select {
+    font-size: 13px;
+  }
+  .neo .launch button,
+  .neo .launch small {
+    grid-column: 1/-1;
+  }
+  .neo .launch .hot {
+    min-height: 46px;
+  }
+  .neo .examtop {
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .neo .listHead {
+    margin: 24px 0 12px;
+  }
+  .neo .reviewTools {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .neo .reviewTools .select {
+    justify-self: start;
+    border: none;
+    background: transparent;
+    min-height: 32px;
+  }
+  .neo .reviewTools .select select {
+    padding-left: 0;
+    min-height: 32px;
+  }
+  .neo .item {
+    padding: 0;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .neo .item > button:first-child {
+    gap: 10px;
+    align-items: flex-start;
+    padding: 15px 0;
+  }
+  .neo .item > button:first-child > svg {
+    display: none;
+  }
+  .neo .number {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .neo .item h3 {
+    font-size: 16px;
+  }
+  .neo .item p {
+    font-size: 14px;
+  }
+  .neo .item .ic {
+    margin-top: 13px;
+  }
+  .neo .panel {
+    width: 100%;
+    border-radius: 23px 23px 0 0;
+    margin: auto 0 0;
+    padding: 20px;
+  }
+  .neo .panel.wide {
+    width: 100%;
+  }
+  .neo .panel h2 {
+    font-size: 21px;
+  }
+  .neo .panel .pills {
+    margin: 12px 0 20px;
+    padding: 0;
+  }
+  .neo .pair,
+  .neo .queue {
+    grid-template-columns: 1fr;
+  }
+  .neo .queue {
+    gap: 16px;
+  }
+  .neo .queue article {
+    border: 0;
+    padding: 0;
+  }
+  .neo .queue h2 {
+    font-size: 22px;
+  }
+  .neo .edit .top {
+    margin-top: -14px;
+  }
+  .neo .editHero {
+    gap: 12px;
+  }
+  .neo .editHero .art {
+    width: 23%;
+    height: 100px;
+  }
+  .neo .practice h3 {
+    font-size: 16px;
+  }
+  .neo .scene {
+    height: clamp(220px, calc(100dvh - 275px), 520px);
+    margin: 22px 0;
+  }
+  .neo .face {
+    padding: 21px;
+  }
+  .neo .decision {
+    gap: 10px;
+  }
+  .neo .decision button {
+    font-size: 16px;
+    min-height: 52px;
+    padding: 0 10px;
+  }
+  .neo .keyhelp {
+    font-size: 0;
+    margin-top: 15px;
+  }
+  .neo .keyhelp:after {
+    content: "Свайп влево для повтора, вправо для зачёта";
+    font-size: 12px;
+  }
+  .neo .playmeta {
+    margin-top: 22px;
+  }
+  .neo .finish h1 {
+    font-size: 25px;
+  }
+}
+@media (max-width: 390px) {
+  .neo .top .soft svg,
+  .neo .nav button:not(.ic) svg {
+    display: none;
+  }
+  .neo .top .back {
+    font-size: 13px;
+    white-space: normal;
+  }
+  .neo .top .left {
+    gap: 5px;
+  }
+  .neo .top .soft {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .neo .top .ic {
+    width: 36px;
+    min-height: 36px;
+  }
+  .neo .launch .select {
+    font-size: 12px;
+  }
+  .neo .hero {
+    padding: 12px;
+  }
+  .neo .launch .select select {
+    padding-left: 6px;
+    padding-right: 20px;
+  }
+  .neo .select svg {
+    right: 5px;
+  }
+  .neo .examtop {
+    font-size: 11px;
+  }
+  .neo .decline {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neo * {
+    transition: none !important;
+  }
+}
+.neo .number {
+  white-space: nowrap;
+  flex: none;
+  min-width: 20px;
+}
+.neo .item p.reveal {
+  color: var(--purple);
+  font-size: 14px;
+}
+.neo .item > button:first-child > div,
+.neo .queue article,
+.neo .queue aside,
+.neo .entry label,
+.neo .hBody {
+  min-width: 0;
+}
+.neo .item .ic {
+  width: 44px;
+  min-height: 44px;
+}
+
+.neo .entry textarea {
+  scroll-margin: 90px;
+}
+.neo .edit .add {
+  position: relative;
+}
+.neo .edit .add:before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px dashed #ffad90;
+}
+.neo .select,
+.neo .select select {
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .admins .neo .pills {
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+  .neo .reviewTools {
+    display: grid;
+    grid-template-columns: 1fr 46px;
+    align-items: center;
+  }
+  .neo .reviewTools .find {
+    grid-column: 1;
+  }
+  .neo .reviewTools .ic {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .neo .reviewTools .select {
+    grid-column: 1/-1;
+  }
+  .neo .item .ic {
+    width: 40px;
+    min-height: 40px;
+  }
+  .neo .item .number {
+    min-width: 16px;
+  }
+  .neo .launch select {
+    font-size: 13px;
+  }
+  .neo .tile .art {
+    min-height: 90px;
+  }
+  .neo .tBody .tiny span {
+    white-space: nowrap;
+  }
+  .neo .queue .decisions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .neo .decisions button {
+    font-size: 14px;
+    min-width: 0;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 700px) {
+  .neo.play .wrap {
+    padding-bottom: 16px;
+  }
+  .neo .scene {
+    height: clamp(200px, calc(100dvh - 260px), 520px);
+  }
+  .neo .select select {
+    text-overflow: ellipsis;
+  }
+  .neo .reviewTools .select select {
+    text-overflow: clip;
+  }
+}
+.neo .art,
+.neo .preview,
+.neo .thumb {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.neo .fan {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: #f2f3f6;
+  background: linear-gradient(
+    142deg,
+    color-mix(in srgb, var(--light) 10%, white),
+    color-mix(in srgb, var(--accent) 21%, #fbfbff)
+  );
+}
+.neo .fanBox {
+  position: relative;
+  width: 96%;
+  aspect-ratio: 1;
+  display: block;
+  width: min(97cqw, 99cqh);
+  isolation: isolate;
+}
+.neo .paper {
+  position: absolute;
+  width: 49%;
+  height: 68%;
+  top: 16%;
+  left: 25.5%;
+  border-radius: 15% / 11%;
+  transform-origin: 50% 65%;
+  box-shadow:
+    0 1px 1px #14152547,
+    0 3cqmin 5cqmin -1cqmin #1a1b3642,
+    0 1cqmin 2cqmin #17293714;
+  overflow: hidden;
+  transition: transform 0.25s ease;
+}
+.neo .paper:before,
+.neo .paper:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.neo .paper:before {
+  background: white;
+  opacity: 0.69;
+  -webkit-mask: var(--doodle) center/cover no-repeat;
+  mask: var(--doodle) center/cover no-repeat;
+}
+.neo .ink .paper:before {
+  background: #12243a;
+  opacity: 0.59;
+}
+.neo .paper:after {
+  border: clamp(1.5px, 2cqmin, 5px) solid #fffefa;
+  background: linear-gradient(145deg, #ffffff22, transparent 40%, #0001);
+}
+.neo .backPaper {
+  transform: translate(28%, 2%) rotate(17deg);
+}
+.neo .midPaper {
+  transform: translate(0, -3%) rotate(1deg);
+}
+.neo .frontPaper {
+  transform: translate(-27%, 2%) rotate(-15deg);
+}
+.neo .midPaper:before {
+  mask-position: 15% center;
+  -webkit-mask-position: 15% center;
+}
+.neo .backPaper:before {
+  mask-position: 85% center;
+  -webkit-mask-position: 85% center;
+}
+.neo .midPaper:after,
+.neo .backPaper:after {
+  background: linear-gradient(90deg, #0b163f44, transparent 95%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .neo :is(.tile, .wallGrid button, .editArt):hover .backPaper {
+    transform: translate(30%, 3%) rotate(20deg) scale(0.95);
+  }
+  .neo :is(.tile, .wallGrid button, .editArt):hover .frontPaper {
+    transform: translate(-30%, 1%) rotate(-19deg) scale(0.95);
+  }
+  .neo :is(.tile, .wallGrid button, .editArt):hover .midPaper {
+    transform: translate(0, -8%);
+  }
+}
+.neo .editHero {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 0 24px;
+}
+.neo .editorCover {
+  display: contents;
+}
+.neo .editHero .editArt {
+  position: relative;
+  grid-area: 1/1/3/2;
+  align-self: center;
+  display: block;
+  width: 100%;
+  border-radius: 18px;
+}
+.neo .editHero .art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.neo .editArt > span {
+  display: grid;
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  background: #fff;
+  color: #191930;
+  border-radius: 50%;
+  box-shadow: 0 3px 12px #0002;
+}
+.neo .editArt svg {
+  width: 16px;
+  height: 16px;
+}
+.neo .editorButtons {
+  grid-row: 2;
+  grid-column: 2;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.neo .editHero > label {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+.neo .wallDialog {
+  margin: auto;
+  inset: 0;
+  position: fixed;
+  width: min(918px, 96vw);
+  height: min(660px, 94dvh);
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 26px;
+  padding: 0;
+  box-shadow: 0 24px 70px #12122838;
+  color: var(--ink);
+  overflow: hidden;
+}
+.neo .wallDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.neo .wallDialog::backdrop {
+  background: #15172972;
+  backdrop-filter: blur(6px);
+}
+.neo .wallDialog header,
+.neo .wallDialog footer {
+  display: flex;
+  align-items: center;
+  padding: 16px 25px;
+  flex: none;
+}
+.neo .wallDialog header {
+  border-bottom: 1px solid var(--line);
+}
+.neo .wallDialog footer {
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+  gap: 12px;
+}
+.neo .wallDialog footer button {
+  min-width: 140px;
+}
+.neo .wallBody {
+  display: grid;
+  grid-template-columns: 312px 1fr;
+  min-height: 0;
+  flex: 1;
+}
+.neo .wallBody aside {
+  padding: 24px;
+  overflow: auto;
+  background: #f8f8fb;
+  border-right: 1px solid var(--line);
+}
+.neo .preview {
+  aspect-ratio: 1;
+  border-radius: 21px;
+  box-shadow: 0 3px 8px #0b193c0f;
+}
+.neo .wallBody aside > .row {
+  margin: 17px 0 19px;
+}
+.neo .swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 9px 5px;
+}
+.neo .swatches button {
+  border-radius: 100%;
+  width: 100%;
+  aspect-ratio: 1;
+  color: white;
+}
+.neo .swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.neo .swatches svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+  filter: drop-shadow(0 1px 1px #0007);
+}
+.neo .themes {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px;
+}
+.neo .wallGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+.neo .wallGrid button {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 7px;
+  align-items: flex-start;
+}
+.neo .thumb {
+  border-radius: 14px;
+  width: 100%;
+  aspect-ratio: 1.1;
+}
+.neo .thumb .selected {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  background: white;
+  color: #201d34;
+  right: 7px;
+  bottom: 7px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+}
+.neo .selected svg {
+  stroke-width: 3;
+  width: 16px;
+}
+.neo .wallGrid button[aria-pressed="true"] .thumb,
+.neo .wallGrid button:hover .thumb {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (max-width: 820px) {
+  .neo .wallGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px 11px;
+  }
+}
+@media (max-width: 700px) {
+  .neo .editHero {
+    grid-template-columns: 28% 1fr;
+    gap: 10px 14px;
+  }
+  .neo .editHero .editArt {
+    grid-area: 1/1/3/2;
+  }
+  .neo .editArt > span {
+    width: 24px;
+    height: 24px;
+    right: 5px;
+    bottom: 5px;
+  }
+  .neo .editArt svg {
+    width: 13px;
+    height: 13px;
+  }
+  .neo .editorButtons .soft {
+    min-height: 40px;
+    font-size: 14px;
+    padding: 0 13px;
+  }
+  .neo .editorButtons .ic {
+    min-height: 40px;
+    width: 40px;
+  }
+  .neo .wallDialog {
+    width: 100%;
+    height: 97dvh;
+    margin: auto 0 0;
+    border-radius: 21px 21px 0 0;
+  }
+  .neo .wallDialog header,
+  .neo .wallDialog footer {
+    padding: 10px 16px;
+  }
+  .neo .wallDialog footer {
+    padding-bottom: max(env(safe-area-inset-bottom), 13px);
+  }
+  .neo .wallDialog footer button {
+    min-width: 0;
+    flex: 1;
+    font-size: 15px;
+  }
+  .neo .wallBody {
+    display: flex;
+    flex-direction: column;
+  }
+  .neo .wallBody aside {
+    display: grid;
+    grid-template-columns: 33% 1fr;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 10px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .neo .wallBody aside > .row {
+    margin: 0;
+  }
+  .neo .wallBody .preview {
+    grid-row: span 2;
+    border-radius: 14px;
+  }
+  .neo .wallBody aside h3 {
+    font-size: 16px;
+  }
+  .neo .wallBody aside small {
+    font-size: 12px;
+  }
+  .neo .swatches {
+    gap: 7px 5px;
+  }
+  .neo .swatches svg {
+    width: 13px;
+    height: 13px;
+  }
+  .neo .themes {
+    padding: 16px;
+  }
+  .neo .wallGrid button {
+    font-size: 12px;
+  }
+  .neo .wallDialog header .ic,
+  .neo .wallDialog aside .ic {
+    width: 38px;
+    min-height: 38px;
+  }
+}
+.neo .wallGrid button:focus:not(:focus-visible) {
+  outline: 0;
+}
+@media (max-width: 700px) {
+  .neo .wallBody .preview {
+    grid-row: 1;
+    grid-column: 1;
+    width: 100%;
+    max-width: 108px;
+  }
+  .neo .wallBody aside {
+    grid-template-columns: min(27%, 108px) 1fr;
+    gap: 13px 16px;
+  }
+  .neo .swatches {
+    grid-column: 1/-1;
+    gap: 8px;
+    max-width: 380px;
+    width: 100%;
+    justify-self: center;
+  }
+  .neo .swatches button {
+    max-width: 37px;
+    justify-self: center;
+  }
+  .neo .swatches svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-height: 530px) {
+  .neo .wallDialog {
+    height: 100dvh;
+    border-radius: 0;
+  }
+  .neo .wallDialog header,
+  .neo .wallDialog footer {
+    padding-block: 5px;
+  }
+  .neo .wallBody aside {
+    display: grid;
+    grid-template-columns: 66px 1fr;
+    gap: 7px 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .neo .wallBody aside > .row {
+    margin: 0;
+  }
+  .neo .wallBody .preview {
+    grid-row: 1;
+  }
+  .neo .wallBody .swatches {
+    grid-column: 1/-1;
+    max-width: 285px;
+  }
+  .neo .wallBody {
+    display: block;
+    overflow: auto;
+  }
+  .neo .themes {
+    overflow: visible;
+  }
+}
+
+/* Deck detail */
+.neo.deck {
+  position: relative;
+  --strip: clamp(90px, 8vw, 126px);
+  --lip: 30px;
+  --deck-bg: #f6f5f7;
+  background: var(--deck-bg);
+  --playerSpace: 122px;
+}
+.neo.deck > .wrap {
+  max-width: 848px;
+  padding-top: 0;
+}
+.neo.deck .art.deckBanner {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(var(--strip) + var(--lip));
+  border-radius: 0;
+  pointer-events: none;
+}
+.neo .deckBanner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0.43;
+  -webkit-mask: var(--pattern) center 45%/864px auto repeat;
+  mask: var(--pattern) center 45%/864px auto repeat;
+}
+.neo .deckBanner.pale::before {
+  background: #12243a;
+  opacity: 0.33;
+}
+.neo .deckBanner::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: calc(var(--lip) + 1px);
+  border-radius: var(--lip) var(--lip) 0 0;
+  background: var(--deck-bg);
+}
+.neo .deckNav {
+  height: var(--strip);
+  position: relative;
+  width: 44px;
+  padding-top: 22px;
+}
+.neo .deckTools .ic {
+  background: transparent;
+  box-shadow: none;
+}
+.neo .deckNav .ic {
+  background: #fffefbf2;
+  box-shadow: 0 1px 5px #13173025;
+}
+.neo .deckNav svg {
+  width: 23px;
+  height: 23px;
+}
+.neo.deck .examtop {
+  position: relative;
+  padding-top: 13px;
+  min-height: 35px;
+}
+.neo.deck .examtop + .pills {
+  margin-bottom: 0;
+}
+.neo .deckProfile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 5px 0 20px;
+}
+.neo .deckProfile h1 {
+  font-size: 32px;
+  letter-spacing: -0.9px;
+  margin: 15px 0 0;
+  text-wrap: balance;
+}
+.neo .deckProfile .tag {
+  margin-top: 7px;
+}
+.neo .deckProgress {
+  margin-top: 10px;
+  width: 212px;
+  color: var(--mut);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.neo .deckProgress .meter {
+  background: #e8e6e9;
+  height: 5px;
+  margin-top: 9px;
+}
+.neo .deckTools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 10px;
+  margin: 0;
+}
+.neo .deckTools h2 {
+  margin-right: auto;
+  font-size: 23px;
+}
+.neo .deckTools .ic {
+  color: #575568;
+}
+.neo .deckTools > .ic:last-child {
+  margin-right: -8px;
+}
+.neo .deckTools .ic[title="Добавить карточку"] svg {
+  width: 25px;
+  height: 25px;
+  color: var(--ink);
+}
+.neo .deckTools .find {
+  padding-right: 3px;
+}
+.neo .deckTools .find .ic {
+  width: 42px;
+  min-height: 42px;
+}
+.neo .clearStatus {
+  font-size: 14px;
+  color: var(--purple);
+  gap: 5px;
+  min-height: 38px;
+}
+.neo .clearStatus svg {
+  width: 16px;
+}
+.neo.deck .item {
+  padding: 0;
+}
+.neo .prefTabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f2f1f3;
+  border-radius: 14px;
+  margin-top: 13px;
+}
+.neo .prefTabs button {
+  flex: 1;
+  min-height: 40px;
+  color: var(--mut);
+  border-radius: 11px;
+  font-size: 15px;
+}
+.neo .prefTabs button[aria-pressed="true"] {
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 1px 4px #24203518;
+}
+.neo .batchPick .select {
+  margin-top: 10px;
+  display: block;
+}
+.neo .prefChoice {
+  justify-content: flex-start;
+  padding: 13px 0;
+  position: relative;
+}
+.neo .prefChoice small {
+  margin-left: auto;
+  padding-right: 32px;
+}
+.neo .prefChoice svg {
+  position: absolute;
+  right: 0;
+}
+.neo .prefChoice[aria-pressed="true"] {
+  font-weight: 500;
+}
+@media (hover: hover) {
+  .neo .deckNav .ic:hover,
+  .neo .deckTools .ic:hover,
+  .neo .deckTools .find .ic:hover {
+    background: #e6e3e8;
+  }
+}
+@media (max-width: 700px) {
+  .neo.deck {
+    --strip: clamp(74px, 20vw, 94px);
+    --lip: 24px;
+  }
+  .neo.deck > .wrap {
+    padding: 0 14px 52px;
+  }
+  .neo .deckNav {
+    padding-top: 14px;
+    left: 1px;
+  }
+  .neo .deckBanner::before {
+    -webkit-mask-size: 722px auto;
+    mask-size: 722px auto;
+  }
+  .neo .deckProfile {
+    padding: 4px 0 14px;
+  }
+  .neo .deckProfile h1 {
+    font-size: 26px;
+    margin-top: 12px;
+    letter-spacing: -0.65px;
+  }
+  .neo .deckProgress {
+    margin-top: 7px;
+    width: 180px;
+    font-size: 14px;
+  }
+  .neo .deckProgress .meter {
+    margin-top: 8px;
+  }
+  .neo .deckTools {
+    padding: 0 2px 6px;
+    gap: 0;
+  }
+  .neo .deckTools h2 {
+    font-size: 20px;
+  }
+  .neo.deck .item .ic {
+    width: 40px;
+    min-height: 40px;
+  }
+  .neo.deck .item h3 {
+    line-height: 1.4;
+  }
+  .neo.deck .panel {
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 690px) {
+  .neo.deck .panel:has(.prefChoice) {
+    padding: 12px 18px 14px;
+  }
+  .neo.deck .panel:has(.prefChoice) h3 {
+    margin: 10px 0 7px;
+    font-size: 16px;
+  }
+  .neo.deck .panel .prefChoice {
+    padding: 10px 0;
+    min-height: 44px;
+  }
+  .neo.deck .prefTabs {
+    margin-top: 7px;
+    padding: 3px;
+  }
+  .neo.deck .prefTabs button {
+    min-height: 38px;
+  }
+  .neo.deck .batchPick .select {
+    margin-top: 7px;
+  }
+  .neo.deck .panel:has(.prefChoice) .full {
+    margin-top: 10px;
+    min-height: 46px;
+  }
+}
+/* Study list and bottom playback controls */
+.neo.deck > .wrap {
+  padding-bottom: calc(var(--playerSpace) + env(safe-area-inset-bottom, 0px));
+}
+.neo.deck .steps {
+  display: flex;
+  gap: 4px;
+  height: 5px;
+  margin-top: 9px;
+}
+.neo.deck .steps i {
+  flex: 1;
+  background: #e0dee4;
+  border-radius: 8px;
+  transition: background 0.18s;
+}
+.neo.deck .steps .done {
+  background: var(--orange);
+}
+.neo.deck .meter {
+  background: #e0dee4;
+}
+.neo.deck .deckTools h2 {
+  letter-spacing: -0.5px;
+}
+.neo.deck .clearStatus {
+  margin-bottom: 8px;
+}
+.neo.deck .studyList {
+  display: grid;
+  gap: 11px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.neo.deck .item {
+  background: white;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px #231d3e0a,
+    0 0 0 1px #261b4309;
+  border: none;
+  gap: 0;
+  align-items: center;
+  padding-right: 12px;
+  transition: box-shadow 0.18s;
+}
+.neo.deck .item .readCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 19px;
+  padding: 20px 14px 20px 20px;
+  align-items: center;
+  align-self: stretch;
+  border-radius: inherit;
+}
+.neo.deck .item .number {
+  font-size: 13px;
+  color: #8d899b;
+  min-width: 18px;
+  font-weight: 500;
+  margin: 0;
+}
+.neo.deck .item h3 {
+  line-height: 1.38;
+  letter-spacing: -0.18px;
+}
+.neo.deck .item .answer,
+.neo.deck .item .reveal {
+  margin: 0;
+  min-width: 0;
+  line-height: 1.45;
+}
+.neo.deck .item .answer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: #686578;
+}
+.neo.deck .item .answer span {
+  min-width: 0;
+}
+.neo.deck .item .answer svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+  color: #aea9bb;
+  margin-top: 3px;
+}
+.neo.deck .answersOff .readCard {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.neo.deck .item .ic {
+  position: relative;
+  margin: 0;
+  width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: #9f9bad;
+  box-shadow: none;
+}
+.neo.deck .item .ic svg {
+  height: 29px;
+  width: 29px;
+  border: 1.5px solid #dbd9e1;
+  border-radius: 50%;
+  padding: 5px;
+  stroke-width: 2.2;
+  transition: background 0.16s;
+}
+.neo.deck .item .yes svg {
+  color: white;
+  background: #21977b;
+  border-color: transparent;
+  stroke-width: 2.65;
+}
+.neo.deck .playerBar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  pointer-events: none;
+  padding: 28px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, var(--deck-bg) 72%);
+  display: flex;
+  justify-content: center;
+}
+.neo.deck .deckActions {
+  pointer-events: auto;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  grid-template-columns: 1fr 1fr 86px 1fr 1fr;
+  max-width: 420px;
+  width: 100%;
+  border-radius: 60px;
+  background: #252438;
+  padding: 9px 13px;
+  color: white;
+  box-shadow:
+    0 8px 22px -6px #20193240,
+    0 2px 4px #2019320e;
+}
+.neo.deck .deckActions.compact {
+  max-width: 272px;
+  grid-template-columns: 1fr 86px 1fr;
+}
+.neo.deck .deckActions .ic {
+  background: transparent;
+  color: #f6f5ff;
+  width: 48px;
+  min-height: 48px;
+  box-shadow: none;
+}
+.neo.deck .deckActions svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.8;
+}
+.neo.deck .deckActions .listen {
+  width: 62px;
+  min-height: 62px;
+  background: var(--orange);
+  color: #fff;
+}
+.neo.deck .deckActions .listen svg {
+  width: 29px;
+  height: 29px;
+  fill: currentColor;
+  margin-left: 4px;
+  stroke-width: 1.5;
+}
+.neo.deck .deckActions .ic:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.neo.deck :is(.studyList button, .deckTools button, .notice) {
+  scroll-margin-bottom: calc(
+    var(--playerSpace) + env(safe-area-inset-bottom, 0px)
+  );
+}
+body:has(.neo.deck) .deckMessage {
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+@media (hover: hover) {
+  .neo.deck .item:hover {
+    box-shadow:
+      0 4px 14px #2720350a,
+      0 0 0 1px #2720351c;
+  }
+  .neo.deck .item .ic:not(.yes):hover svg {
+    background: #dcf4ed;
+    color: #137762;
+    border-color: #bfe9df;
+  }
+  .neo.deck .item .yes:hover svg {
+    background: #187a62;
+  }
+  .neo.deck .deckActions .ic:hover {
+    background: #ffffff20;
+  }
+  .neo.deck .deckActions .listen:hover {
+    background: #ff805b;
+    transform: scale(1.04);
+  }
+}
+@media (max-width: 700px) {
+  .neo.deck {
+    --playerSpace: 108px;
+  }
+  .neo.deck .studyList {
+    gap: 10px;
+  }
+  .neo.deck .item {
+    padding-right: 4px;
+    align-items: flex-start;
+    border-radius: 16px;
+  }
+  .neo.deck .item .readCard {
+    padding: 15px 0 15px 14px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px 9px;
+    align-items: start;
+  }
+  .neo.deck .item .number {
+    font-size: 12px;
+    margin-top: 3px;
+    min-width: 16px;
+  }
+  .neo.deck .item .answer,
+  .neo.deck .item .reveal {
+    grid-column: 2;
+    gap: 7px;
+  }
+  .neo.deck .item .answer svg {
+    height: 14px;
+    width: 14px;
+    margin-top: 3px;
+  }
+  .neo.deck .item .ic {
+    margin-top: 4px;
+  }
+  .neo.deck .item .ic svg {
+    width: 26px;
+    height: 26px;
+    padding: 4px;
+  }
+  .neo.deck .playerBar {
+    padding: 22px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .neo.deck .deckActions {
+    grid-template-columns: 1fr 1fr 74px 1fr 1fr;
+    padding: 8px;
+  }
+  .neo.deck .deckActions.compact {
+    max-width: 244px;
+    grid-template-columns: 1fr 74px 1fr;
+  }
+  .neo.deck .deckActions .ic {
+    width: 44px;
+    min-height: 44px;
+  }
+  .neo.deck .deckActions .listen {
+    width: 58px;
+    min-height: 58px;
+  }
+  .neo.deck .deckActions svg {
+    width: 22px;
+    height: 22px;
+  }
+  .neo.deck .deckActions .listen svg {
+    width: 27px;
+    height: 27px;
+  }
+}
+.neo.deck .playerBar {
+  background: linear-gradient(transparent 0, var(--deck-bg) 30px);
+}
+.neo.deck .playerBar .deckActions {
+  position: relative;
+}
+.neo.deck .item .readCard {
+  padding-block: 18px;
+}
+.neo.deck .studyList {
+  gap: 10px;
+}
+@media (max-width: 700px) {
+  .neo.deck .examtop + .pills {
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+  .neo.deck .item .readCard {
+    padding-block: 13px;
+    row-gap: 6px;
+  }
+  .neo.deck .studyList {
+    gap: 9px;
+  }
+  .neo.deck .item .ic {
+    margin-top: 2px;
+  }
+  .neo.deck .playerBar {
+    background: linear-gradient(transparent 0, var(--deck-bg) 24px);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .neo.deck {
+    --strip: 66px;
+    --playerSpace: 84px;
+  }
+  .neo.deck .deckNav {
+    padding-top: 11px;
+  }
+  .neo.deck .playerBar {
+    padding-block: 14px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .neo.deck .deckActions {
+    padding: 5px 12px;
+    max-width: 340px;
+  }
+  .neo.deck .deckActions.compact {
+    max-width: 236px;
+  }
+  .neo.deck .deckActions .listen {
+    width: 52px;
+    min-height: 52px;
+  }
+  .neo.deck .deckActions .ic:not(.listen) {
+    width: 44px;
+    min-height: 44px;
+  }
+}
+
+.neo .folders h2,
+.neo .searchTitle {
+  font-size: 22px;
+  letter-spacing: -0.4px;
+}
+.neo .folders .row,
+.neo .searchTitle {
+  margin: 25px 0 15px;
+}
+.neo .folders small,
+.neo .folder small {
+  font-size: 14px;
+  font-weight: 400;
+}
+.neo .folderGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+}
+.neo .folder {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 17px;
+  gap: 15px;
+  min-height: 94px;
+  background: #fff;
+  min-width: 0;
+  text-align: left;
+}
+.neo .folder span {
+  flex: 1;
+  min-width: 0;
+}
+.neo .folder b {
+  font-weight: 500;
+  font-size: 17px;
+  display: block;
+  margin-bottom: 3px;
+}
+.neo .folder > svg:first-child {
+  width: 54px;
+  height: auto;
+  filter: drop-shadow(0 3px 3px #643b240d);
+}
+.neo .folder > svg:last-child {
+  color: #9c99a9;
+  width: 18px;
+}
+.neo .folderPath {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+.neo .folderPath button {
+  color: #64548e;
+  font-size: 16px;
+  min-height: 36px;
+}
+.neo .folderPath svg {
+  color: #93909e;
+  width: 17px;
+}
+.neo .folderPath b {
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
+.neo .folderPath + .tools {
+  margin-top: 9px;
+}
+@media (hover: hover) {
+  .neo .folder:hover {
+    border-color: #ffceba;
+    box-shadow: 0 5px 15px #3c231309;
+    transform: translateY(-2px);
+  }
+  .neo .folderPath button:hover {
+    text-decoration: underline;
+  }
+}
+@media (max-width: 700px) {
+  .neo .folders .row,
+  .neo .searchTitle {
+    margin: 21px 0 7px;
+  }
+  .neo .folders h2,
+  .neo .searchTitle {
+    font-size: 20px;
+  }
+  .neo .folderGrid {
+    display: block;
+  }
+  .neo .folder {
+    padding: 14px 1px;
+    gap: 14px;
+    background: transparent;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    width: 100%;
+    min-height: 78px;
+  }
+  .neo .folder > svg:first-child {
+    width: 46px;
+  }
+  .neo .folder b {
+    font-size: 16px;
+  }
+  .neo .folderPath {
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .neo .folderPath button {
+    font-size: 14px;
+  }
+  .neo .folderPath b {
+    font-size: 16px;
+  }
+  .neo .folderPath + .tools {
+    margin-top: 4px;
+  }
+}
+html:has(.deckLayer),
+body:has(.deckLayer) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.deckLayer,
+.deckSheet,
+.deckLayer .shade,
+.sheetScroll {
+  position: fixed;
+  inset: 0;
+}
+.deckLayer {
+  z-index: 30;
+}
+.deckLayer .shade {
+  background: rgba(22, 20, 43, 0.35);
+}
+.deckSheet {
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 -8px 28px #221e391c;
+  background: #f6f5f7;
+}
+.sheetScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-anchor: none;
+}
+.deckSheet:has(dialog[open]) .sheetScroll {
+  overflow: hidden;
+}
+.deckSheet .deckNav .ic:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+.neo.deck .deckNav svg {
+  stroke-width: 2.35;
+  width: 25px;
+  height: 25px;
+}
+.neo.deck .deckBanner::after {
+  box-shadow: 0 -1px 0 #00000004;
+}
+.neo.deck .grip {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 44px;
+  height: 5px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 4px #15142f33;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.neo.deck .pale + .grip {
+  background: #27243c99;
+}
+@media (pointer: fine) and (min-width: 701px) {
+  .neo.deck .grip {
+    display: none;
+  }
+}
+
+.neo.deck .deckNav,
+.neo.deck .deckProfile {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.neo.deck .deckNav:active,
+.neo.deck .deckProfile:active {
+  cursor: grabbing;
+}
+.neo.deck .deckBanner {
+  cursor: grab;
+  pointer-events: auto;
+}
+.neo.deck .deckBanner:active {
+  cursor: grabbing;
+}
+.neo.adminTitle {
+  min-height: 0;
+  background: transparent;
+}
+.neo.adminTitle .identity svg {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 50%;
+  background: #efeafa;
+  color: #694bb9;
+}
+.neo .adminTitle .count,
+.neo.adminTitle .count {
+  background: #ffe2d6;
+  color: #a33d1c;
+  min-width: 22px;
+  font-size: 13px;
+  border-radius: 8px;
+  line-height: 22px;
+  padding-inline: 5px;
+}
+.neo.moderation .tile .tag.pending,
+.neo .reviewDeck .tag.pending {
+  color: #675592;
+}
+.neo.moderation .tile .tiny {
+  margin-top: 8px;
+}
+.neo .reviewDeck .sender {
+  margin-top: 9px;
+  font-size: 14px;
+}
+.neo .reviewDeck .item {
+  padding: 0;
+}
+.neo .reviewDeck .readCard {
+  padding-right: 19px;
+}
+.neo.deck .reviewActions {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px;
+  width: min(100%, 410px);
+  border-radius: 42px;
+  background: #252438;
+  color: #fff;
+  box-shadow: 0 8px 22px -6px #20193240;
+}
+.neo.deck .reviewActions button {
+  height: 52px;
+  min-width: 0;
+  border-radius: 36px;
+  flex: 1;
+  padding: 0 6px;
+  font-size: 16px;
+}
+.neo.deck .reviewActions button:not(.hot):hover {
+  background: #ffffff1c;
+}
+.neo .publishDirs .choice {
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 10px 6px;
+}
+.neo .publishDirs .choice svg:first-child {
+  width: 34px;
+  height: auto;
+}
+.neo .publishDirs .choice svg:last-child:not(:first-child) {
+  margin-left: auto;
+}
+.neo .publishDirs button[aria-pressed="true"] {
+  font-weight: 500;
+}
+.adminFrame {
+  max-width: 1160px;
+  padding: 34px 38px 72px;
+  margin: auto;
+}
+.adminFrame .admins {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+.adminFrame .neo .folder {
+  justify-content: flex-start;
+}
+.adminFrame .adminFolders,
+.adminFrame .adminTiles {
+  min-height: 0;
+  background: transparent;
+}
+.adminFrame .adminFolders > h2 {
+  font-size: 22px;
+  margin: 26px 0 15px;
+}
+.adminFrame .adminTiles .tile {
+  padding: 14px;
+  gap: 10px;
+  min-width: 0;
+}
+.adminFrame .adminTiles .tile .art {
+  width: 90px;
+  height: 94px;
+}
+.adminFrame .adminTiles .tileMain {
+  justify-content: flex-start;
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+  gap: 16px;
+}
+.adminFrame .adminTiles .tBody h3 {
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  letter-spacing: -0.25px;
+}
+.adminFrame .adminTiles .tileActions {
+  display: flex;
+  gap: 3px;
+}
+.adminFrame .adminTiles .tileActions button {
+  width: 36px;
+  min-height: 38px;
+  border-radius: 12px;
+}
+.adminFrame .adminTiles .tileActions button:hover {
+  background: #efedf4;
+}
+.adminFrame .adminTiles .tileActions button[aria-label="Удалить"] {
+  color: #b34c42;
+}
+@media (max-width: 700px) {
+  .adminFrame {
+    padding: 17px 16px 58px;
+  }
+  .neo .adminTitle .nav,
+  .neo.adminTitle .nav {
+    gap: 20px;
+  }
+  .neo.adminTitle .nav button:not(.ic) {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .neo .reviewDeck .sender {
+    font-size: 13px;
+  }
+  .neo.deck .reviewActions button {
+    height: 47px;
+    font-size: 15px;
+  }
+  .adminFrame .adminTiles .tile .art {
+    width: 23%;
+    height: 84px;
+  }
+  .adminFrame .adminTiles .tileActions {
+    flex-direction: column;
+  }
+  .adminFrame .adminTiles .tileMain {
+    gap: 10px;
+  }
+  .adminFrame .adminTiles .tile {
+    gap: 3px;
+    padding: 11px;
+  }
+  .adminFrame .adminTiles .tBody h3 {
+    font-size: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .neo.adminTitle .nav {
+    gap: 14px;
+  }
+  .neo.adminTitle .nav button:not(.ic) {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .neo.deck .reviewActions button {
+    font-size: 14px;
+  }
+}
+
+.adminFrame .neo.adminTiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.adminFrame .neo.adminTiles .tile {
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+}
+@media (max-width: 960px) {
+  .adminFrame .neo.adminTiles {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+.adminFrame .adminPairs {
+  display: grid;
+  gap: 10px;
+  counter-reset: qa;
+}
+.adminFrame .adminPair {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-radius: 17px;
+  background: #fff;
+  border: 1px solid #ebe9ef;
+  padding: 16px 17px;
+  counter-increment: qa;
+}
+.adminFrame .adminPair:before {
+  content: counter(qa, decimal-leading-zero);
+  font:
+    500 13px "CPM Ubuntu",
+    sans-serif;
+  color: #8d899b;
+}
+.adminFrame .adminPairBody {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+}
+.adminFrame .adminPairBody p {
+  font-size: 16px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.adminFrame .adminPairBody p + p {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: #6d697b;
+  font-size: 15px;
+}
+.adminFrame .adminPairBody svg {
+  margin-top: 3px;
+  color: #aaa6b7;
+  flex-shrink: 0;
+}
+@media (max-width: 700px) {
+  .adminFrame .adminPairBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .adminFrame .adminPair {
+    gap: 10px;
+    align-items: flex-start;
+    padding: 14px 10px;
+  }
+  .adminFrame .adminPair:before {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  .adminFrame .adminPair > div:last-child {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .adminFrame .adminPairBody p + p {
+    font-size: 14px;
+  }
+}
+.adminFrame .admins .manageTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0;
+  border: 0;
+}
+.adminFrame .admins .manageTop > div {
+  min-width: 0;
+}
+.adminFrame .admins .manageTop .adminPlus {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  min-width: 0;
+  min-height: 44px;
+  background: #fb6c45;
+  color: white;
+  padding: 0;
+}
+.adminFrame .admins .manageTop .adminPlus svg {
+  width: 22px;
+  height: 22px;
+}
+.adminFrame .admins .manageTop .adminPlus:hover {
+  background: #ef5b34;
+}
+.adminFrame .manageSearch > label,
+.adminFrame .manageSearch > div {
+  max-width: 100%;
+  width: 100%;
+}
+.neo.play {
+  background: #f6f5f7;
+}
+.neo .practice .meter {
+  background: #e2e1e7;
+}
+.neo .practice .meter i {
+  background: var(--shade);
+}
+.neo .scene:before,
+.neo .scene:after {
+  display: none;
+}
+.neo button.scene,
+.neo button.scene:active:not(:disabled) {
+  transform: none;
+  transition: none;
+  perspective: none;
+  cursor: grab;
+  position: relative;
+  touch-action: pan-y;
+  --round: 25px;
+  --frame: clamp(24px, 3vw, 40px);
+}
+.neo button.scene:active:not(:disabled) {
+  cursor: grabbing;
+}
+.neo .scene .themed {
+  background: var(--cover);
+  overflow: hidden;
+}
+.neo .scene .themed:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tone);
+  opacity: var(--detail);
+  -webkit-mask: var(--texture) center/690px auto repeat;
+  mask: var(--texture) center/690px auto repeat;
+  pointer-events: none;
+}
+.neo .underCard,
+.neo .motionCard,
+.neo .incoming,
+.neo .studyFace {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+}
+.neo .underCard {
+  box-shadow:
+    0 2px 6px #1f18321c,
+    inset 0 0 0 1px #ffffff90;
+}
+.neo .underCard.far {
+  transform: translateY(18px) scaleX(0.895);
+  filter: brightness(0.87);
+}
+.neo .underCard.near {
+  transform: translateY(10px) scaleX(0.95);
+}
+.neo .underCard.near:before {
+  mask-position: 30% 72%;
+}
+.neo .motionCard {
+  perspective: 1450px;
+  transform-origin: 50% 80%;
+  will-change: transform;
+}
+.neo .incoming {
+  opacity: 0;
+  transform: translateY(14px) scale(0.958);
+  pointer-events: none;
+}
+.neo .flipper {
+  transition: transform 0.44s cubic-bezier(0.33, 0.12, 0.18, 1);
+}
+.neo .studyFace {
+  background: white;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: stretch;
+  box-shadow:
+    0 2px 6px #23233a10,
+    0 14px 28px #17213b13,
+    0 0 0 1px #1b15220b;
+  transform: rotateY(0deg);
+}
+.neo .studyFace.reverse {
+  transform: rotateY(180deg);
+  padding: var(--frame);
+}
+.neo .whiteFrame {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 27px 28px;
+  background: white;
+  border-radius: var(--round);
+}
+.neo .reverse .whiteFrame {
+  box-shadow: 0 5px 15px #1121372b;
+  border-radius: calc(var(--round) * 0.63);
+}
+.neo .whiteFrame > small {
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--accentInk);
+}
+.neo .whiteFrame > strong {
+  max-height: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: clamp(22px, 3vw, 31px);
+  line-height: 1.27;
+  text-align: center;
+  overflow: auto;
+  white-space: pre-line;
+  letter-spacing: -0.65px;
+}
+.neo .whiteFrame > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 400;
+  color: #716f80;
+}
+.neo .whiteFrame > span svg {
+  width: 18px;
+  height: 18px;
+}
+.neo .scene[data-intent="know"] + .decision .hot {
+  box-shadow: 0 0 0 5px #fb6c452e;
+}
+.neo .scene[data-intent="again"] + .decision .soft {
+  background: #e6e3f0;
+  box-shadow: 0 0 0 5px #58527718;
+}
+.neo .scene + .decision {
+  margin-top: 40px;
+}
+.neo .panel .scene {
+  margin-bottom: 40px;
+}
+.neo .practice .scene {
+  margin-bottom: 0;
+}
+.neo .panel .scene .whiteFrame > strong {
+  font-size: clamp(19px, 2.6vw, 27px);
+}
+@media (max-width: 700px) {
+  .neo button.scene {
+    --round: 22px;
+    --frame: clamp(19px, 6vw, 29px);
+  }
+  .neo .whiteFrame {
+    padding: 22px 19px;
+    gap: 12px;
+  }
+  .neo .whiteFrame > strong {
+    font-size: clamp(21px, 6.1vw, 27px);
+  }
+  .neo .whiteFrame > small {
+    font-size: 14px;
+  }
+  .neo .whiteFrame > span {
+    font-size: 13px;
+  }
+  .neo .scene + .decision,
+  .neo .panel .scene {
+    margin-bottom: 0;
+  }
+  .neo .scene + .decision {
+    margin-top: 36px;
+  }
+  .neo .panel .scene {
+    margin-bottom: 36px;
+  }
+  .neo .scene .themed:before {
+    -webkit-mask-size: 585px auto;
+    mask-size: 585px auto;
+  }
+}
+@media (max-height: 600px) {
+  .neo button.scene {
+    --frame: 16px;
+  }
+  .neo .whiteFrame {
+    padding: 13px 16px;
+    gap: 8px;
+  }
+  .neo .whiteFrame > strong {
+    font-size: 19px;
+  }
+  .neo .practice .scene {
+    height: clamp(188px, calc(100dvh - 285px), 340px);
+    margin-top: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neo .motionCard .flipper {
+    transition: none;
+  }
+}
+.neo .scene .whiteFrame strong {
+  touch-action: pan-y;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.neo .panel.wide {
+  overflow-x: hidden;
+}
+.deckLayer,
+.neo.deckView {
+  z-index: 10050;
+}
+.neo.deckView {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+html:has(.deckView),
+body:has(.deckView) {
+  overflow: hidden;
+}
+.neo.catalog,
+.neo.mine,
+.neo.moderation,
+.neo.adminTitle {
+  min-height: 0;
+  background: transparent;
+}
+.neo:is(.catalog, .mine, .moderation) > .wrap,
+.adminFrame {
+  padding: 6px 0 48px;
+}
+.neo.deckView:has(.practice) {
+  overflow-x: hidden;
+}
+.neo .panel,
+.neo .wallDialog {
+  margin: auto;
+  color: var(--ink);
+}
+.neo .pills {
+  max-width: 100%;
+}
+.neo .entry textarea {
+  field-sizing: content;
+}
+.neo .tag {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.neo .deckError {
+  color: #ac3722;
+  margin-block: 12px;
+}
+.neo .deckLoading {
+  padding: 40px;
+  text-align: center;
+}
+.neo .prompt h3,
+.neo .whiteFrame strong {
+  white-space: pre-wrap;
+}
+.neo .whiteFrame strong {
+  overflow: auto;
+  touch-action: pan-y;
+}
+.neo .folderGrid,
+.neo .tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr));
+}
+.neo .folderGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+@media (max-width: 700px) {
+  .neo .folderGrid,
+  .neo .tiles {
+    grid-template-columns: 1fr;
+  }
+  .neo:is(.catalog, .mine, .moderation) > .wrap {
+    padding-inline: 0;
+  }
+  .neo .pills {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .neo:is(.catalog, .mine) .head {
+    display: none;
+  }
+}
+.deckError {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff1ed;
+  color: #942e1c;
+  max-width: min(90vw, 540px);
+  border-radius: 12px;
+  padding: 12px;
+  z-index: 11000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.neo dialog .deckError {
+  position: static;
+  transform: none;
+}
+.deckFetching {
+  position: fixed;
+  z-index: 12000;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #fb6c45, transparent);
+  animation: deckWait 1s linear infinite;
+  pointer-events: none;
+}
+@keyframes deckWait {
+  from {
+    transform: translateX(-70%);
+  }
+  to {
+    transform: translateX(70%);
+  }
+}

@@ -11,6 +11,8 @@ import { isAdminCabinet } from "@/lib/auth/admin-access";
 import { AdminAttendanceSection } from "@/components/admin/attendance/admin-attendance-section";
 import { AdminScanSection } from "@/components/admin/scan/admin-scan-section";
 import { AdminZapsSection } from "@/components/admin/zaps/admin-zaps-section";
+import dynamic from "next/dynamic";
+const DeckWorkspace = dynamic(() => import("@/components/training/decks/workspace"));
 import { AdminTrainingSection } from "@/components/admin/training/admin-training-section";
 import { AdminDashboardSection } from "@/components/admin/dashboard/admin-dashboard-section";
 import { AdminHomeworkSection } from "@/components/admin/homework/admin-homework-section";
@@ -126,7 +128,7 @@ function ConnectedSectionBody({
 
   if (role === "student" && section === "train") {
     return (
-      <StudentTrainingSection role={role} pathSegments={trainPathSegments} />
+      BFF_DEV && !trainPathSegments?.length ? <DeckWorkspace admin={false}/> : <StudentTrainingSection role={role} pathSegments={trainPathSegments} />
     );
   }
 
@@ -190,7 +192,7 @@ function ConnectedSectionBody({
   }
 
   if (role === "admin" && section === "train") {
-    return <AdminTrainingSection />;
+    return BFF_DEV ? <DeckWorkspace admin={true}/> : <AdminTrainingSection />;
   }
   if (role === "admin" && section === "review-queue") return <ReviewQueueSection />;
   if (role === "admin" && section === "monitoring") return <HomeworkMonitoringSection />;

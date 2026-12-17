@@ -7,6 +7,9 @@ import { examsAllPages, examsDirections, number, record, records, string } from 
 import { canAccessSection } from "@/lib/auth/admin-access";
 
 const labels: Record<string, string> = {
+  invalid_deck: "Проверь название и количество карточек (до 500)",
+  deck_too_large: "Стопка слишком большая. Раздели её на несколько стопок",
+  invalid_card: "Заполни вопрос и ответ",
   dependency_unavailable: "Не удалось загрузить карточки: сервис временно недоступен. Повторите загрузку",
   conflict: "Данные изменились. Обновите список и откройте редактор заново",
   content_changed: "Содержание карточки изменилось. Изучите обновлённый ответ",
@@ -38,7 +41,7 @@ async function once<T>(key: string, run: () => Promise<T>): Promise<T> {
 function scope(path = "") {
   const user = getIdentity()?.user;
   if (!user?.account_id || !user.organization_id) throw new ApiError("Выбранный кабинет недоступен", 403);
-  return `${user.account_id}:${user.organization_id}${path === "/transforms" || path.startsWith("/sessions/") ? `:${user.division_id}` : ""}`;
+  return `${user.account_id}:${user.organization_id}${path === "/decks" || path.startsWith("/sections/deck/") || path === "/transforms" || path.startsWith("/sessions/") ? `:${user.division_id}` : ""}`;
 }
 function storageKey(context: string) { return `cpm-cards-command:${context}`; }
 function readCommands(context: string): CardsCommand[] {
@@ -117,8 +120,8 @@ export function cardsSectionsPage(tree: TrainingDirection[], directionId: number
   const limit = Math.max(1, Math.min(100, params.limit ?? 6)), total = sections.length, pages = Math.max(1, Math.ceil(total / limit)), page = Math.max(1, Math.min(pages, params.page ?? 1));
   return { success: true, student_id: getIdentity()?.user.account_id ?? 0, direction_id: directionId, direction_name: direction?.name ?? "Направление", sections: sections.slice((page - 1) * limit, page * limit), pagination: { page, limit, total, pages, has_next: page < pages, has_prev: page > 1 } };
 }
-function sectionPath(kind: SectionKind, ref: string): string {
-  if (kind === "exam" || (kind === "manual" ? !/^[1-9]\d*$/.test(ref) : !/^[a-f0-9]{24}$/.test(ref))) throw new ApiError("Адрес раздела не найден", 404);
+function sectionPath(kind: SectionKind | "deck", ref: string): string {
+  if (kind === "exam" || (kind === "manual" || kind === "deck" ? !/^[1-9]\d*$/.test(ref) : !/^[a-f0-9]{24}$/.test(ref))) throw new ApiError("Адрес раздела не найден", 404);
   return `/sections/${kind}/${ref}`;
 }
 export async function cardsStudyView(kind: SectionKind, ref: string, signal?: AbortSignal): Promise<SectionStudyViewResponse> {

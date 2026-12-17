@@ -1,4 +1,8 @@
 "use client";
+import { CornerDownRight } from "lucide-react";
+import { Art } from "@/components/training/decks/covers";
+import { wallFor } from "@/components/training/decks/walls";
+import { FolderIcon } from "@/components/test-folders/catalog";
 
 import { EditOnly } from "@/components/admin/admin-section-access";
 import { BFF_DEV } from "@/lib/config";
@@ -32,11 +36,9 @@ import {
   normalizeAdminSection,
 } from "@/lib/training/admin-training-types";
 import {
-  BookOpen,
   ChevronRight,
   ClipboardList,
   ExternalLink,
-  FileText,
   Layers,
   Pencil,
   Plus,
@@ -51,7 +53,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type AdminView = "directions" | "sections" | "cards";
 
-type ModalKind = "section-create" | "section-edit" | "card-create" | "card-edit";
+type ModalKind =
+  "section-create" | "section-edit" | "card-create" | "card-edit";
 
 interface ModalState {
   kind: ModalKind;
@@ -99,39 +102,25 @@ function FormModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [directionId, setDirectionId] = useState("");
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
+  const [name, setName] = useState(state.section?.name ?? "");
+  const [directionId, setDirectionId] = useState(
+    String(
+      state.section?.direction_id ??
+        state.direction?.id ??
+        directions[0]?.id ??
+        "",
+    ),
+  );
+  const [question, setQuestion] = useState(state.card?.question ?? "");
+  const [answer, setAnswer] = useState(state.card?.answer ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [conflict, setConflict] = useState(false);
   useContextGuard(BFF_DEV);
-  const close = () => { if (!submitting && !uncertain) onClose(); };
-
-  useEffect(() => {
-    setError(null);
-    if (state.kind === "section-create") {
-      setName("");
-      setDirectionId(String(state.direction?.id ?? directions[0]?.id ?? ""));
-      return;
-    }
-    if (state.kind === "section-edit" && state.section) {
-      setName(state.section.name);
-      setDirectionId(String(state.section.direction_id));
-      return;
-    }
-    if (state.kind === "card-create") {
-      setQuestion("");
-      setAnswer("");
-      return;
-    }
-    if (state.kind === "card-edit" && state.card) {
-      setQuestion(state.card.question);
-      setAnswer(state.card.answer);
-    }
-  }, [directions, state]);
+  const close = () => {
+    if (!submitting && !uncertain) onClose();
+  };
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -198,7 +187,13 @@ function FormModal({
           res = await updateTrainingCard(state.card.id, {
             question: question.trim(),
             answer: answer.trim(),
-            ...(BFF_DEV ? { theme_id: state.card.theme_id, expected_revision: state.card.revision, sort_order: state.card.sort_order } : {}),
+            ...(BFF_DEV
+              ? {
+                  theme_id: state.card.theme_id,
+                  expected_revision: state.card.revision,
+                  sort_order: state.card.sort_order,
+                }
+              : {}),
           });
           break;
       }
@@ -208,7 +203,13 @@ function FormModal({
       onSaved();
     } catch (err) {
       setUncertain(cardsUncertain(err));
-      setConflict(BFF_DEV && typeof err === "object" && err !== null && "status" in err && err.status === 409);
+      setConflict(
+        BFF_DEV &&
+          typeof err === "object" &&
+          err !== null &&
+          "status" in err &&
+          err.status === 409,
+      );
       setError(err instanceof Error ? err.message : "Ошибка");
     } finally {
       setSubmitting(false);
@@ -290,14 +291,27 @@ function FormModal({
           )}
 
           {error ? <p className={styles.formError}>{error}</p> : null}
-          {conflict && <Button type="button" variant="ghost" onClick={onSaved}>Обновить данные</Button>}
+          {conflict && (
+            <Button type="button" variant="ghost" onClick={onSaved}>
+              Обновить данные
+            </Button>
+          )}
 
           <div className={styles.formActions}>
-            <Button type="button" variant="ghost" onClick={close} disabled={submitting || uncertain}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={close}
+              disabled={submitting || uncertain}
+            >
               Отмена
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting ? "Сохранение…" : uncertain ? "Повторить сохранение" : "Сохранить"}
+              {submitting
+                ? "Сохранение…"
+                : uncertain
+                  ? "Повторить сохранение"
+                  : "Сохранить"}
             </Button>
           </div>
         </form>
@@ -306,7 +320,35 @@ function FormModal({
   );
 }
 
-export function AdminTrainingSection() {
+interface Publication {
+  id: number;
+  name: string;
+  division_id: number;
+  direction_id: number;
+  wall: string;
+  author?: string;
+  stats: { total: number };
+}
+function stackCount(n: number) {
+  const suffix =
+    n % 100 >= 11 && n % 100 <= 14
+      ? "стопок"
+      : n % 10 === 1
+        ? "стопка"
+        : [2, 3, 4].includes(n % 10)
+          ? "стопки"
+          : "стопок";
+  return n + " " + suffix;
+}
+export function AdminTrainingSection({
+  publications = [],
+  onPublication,
+  divisionName,
+}: {
+  publications?: Publication[];
+  onPublication?: (item: Publication) => void;
+  divisionName?: (id: number) => string;
+} = {}) {
   const router = useRouter();
   const { user } = useAuth();
   const [view, setView] = useState<AdminView>("directions");
@@ -361,7 +403,7 @@ export function AdminTrainingSection() {
     } finally {
       setLoading(false);
     }
-  }, [reloadKey]);
+  }, []);
 
   const loadCards = useCallback(async (sectionId: number) => {
     const generation = ++cardsRequestGeneration.current;
@@ -381,8 +423,9 @@ export function AdminTrainingSection() {
   }, []);
 
   useEffect(() => {
-    void loadCatalog();
-  }, [loadCatalog]);
+    const timer = window.setTimeout(loadCatalog, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadCatalog, reloadKey]);
 
   useEffect(() => {
     if (
@@ -390,13 +433,11 @@ export function AdminTrainingSection() {
       selectedSection?.kind === "manual" &&
       selectedSection.id
     ) {
-      void loadCards(selectedSection.id);
+      const id = selectedSection.id;
+      const timer = window.setTimeout(() => void loadCards(id), 0);
+      return () => window.clearTimeout(timer);
     }
   }, [view, selectedSection, loadCards, reloadKey]);
-
-  useEffect(() => {
-    setSearchTerm("");
-  }, [view, selectedDirection?.id, selectedSection?.id]);
 
   const refresh = () => setReloadKey((v) => v + 1);
 
@@ -423,7 +464,7 @@ export function AdminTrainingSection() {
     if (section.kind !== "manual" || !section.id) return;
     const hint =
       section.cards_count > 0
-        ? `Удалить раздел «${section.name}» и ${section.cards_count} карточек?`
+        ? `Удалить раздел «${section.name}» и ${quantity(section.cards_count)}?`
         : `Удалить раздел «${section.name}»?`;
     if (!confirmDelete(hint)) return;
     if (actionBusy) return;
@@ -436,12 +477,15 @@ export function AdminTrainingSection() {
         adminSectionKey(selectedSection) === adminSectionKey(section)
       ) {
         setSelectedSection(null);
+        setSearchTerm("");
         setView("sections");
       }
       refresh();
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Ошибка удаления");
-    } finally { setActionBusy(false); }
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const handleDeleteCard = async (card: AdminTrainingCardRow) => {
@@ -459,13 +503,19 @@ export function AdminTrainingSection() {
     if (actionBusy) return;
     setActionBusy(true);
     try {
-      const res = await deleteTrainingCard(card.id, card.theme_id, card.revision);
+      const res = await deleteTrainingCard(
+        card.id,
+        card.theme_id,
+        card.revision,
+      );
       if (!res.success) throw new Error(res.error);
       refresh();
       if (selectedSection?.id) void loadCards(selectedSection.id);
     } catch (err) {
       window.alert(err instanceof Error ? err.message : "Ошибка удаления");
-    } finally { setActionBusy(false); }
+    } finally {
+      setActionBusy(false);
+    }
   };
 
   const openCreate = () => {
@@ -487,8 +537,12 @@ export function AdminTrainingSection() {
       direction: direction.name,
       test: section.test_id,
     });
-    if (canAccessSection(user, "tests")) router.push(`${adminHref(user, "tests")}?${params.toString()}`);
-    else window.alert("Черновик создан. Для его просмотра нужно право просмотра раздела «Тесты».");
+    if (canAccessSection(user, "tests"))
+      router.push(`${adminHref(user, "tests")}?${params.toString()}`);
+    else
+      window.alert(
+        "Черновик создан. Для его просмотра нужно право просмотра раздела «Тесты».",
+      );
   };
 
   const openSection = (
@@ -496,8 +550,14 @@ export function AdminTrainingSection() {
     section: AdminTrainingSectionRow,
   ) => {
     if (section.kind === "exam") {
-      if (canAccessSection(user, "exams")) router.push(`${adminHref(user, "exams")}?examId=${section.exam_id ?? section.id}&tab=questions`);
-      else window.alert("Для просмотра банка требуется право просмотра раздела «Экзамены».");
+      if (canAccessSection(user, "exams"))
+        router.push(
+          `${adminHref(user, "exams")}?examId=${section.exam_id ?? section.id}&tab=questions`,
+        );
+      else
+        window.alert(
+          "Для просмотра банка требуется право просмотра раздела «Экзамены».",
+        );
       return;
     }
     if (section.kind === "test") {
@@ -505,18 +565,18 @@ export function AdminTrainingSection() {
       return;
     }
     setSelectedSection(section);
+    setSearchTerm("");
     setView("cards");
   };
 
-  const heroSubtitle =
-    view === "directions"
-      ? "Направления из справочника тестов → разделы → карточки"
-      : view === "sections" && selectedDirection
-        ? `Разделы направления «${selectedDirection.name}»`
-        : selectedSection
-          ? `Карточки раздела «${selectedSection.name}»`
-          : "Управление карточками для студентов";
-
+  const published = publications.filter(
+    (d) => d.direction_id === selectedDirection?.id,
+  );
+  const visible = published.filter((d) =>
+    (d.name + " " + (d.author ?? ""))
+      .toLowerCase()
+      .includes(searchTerm.trim().toLowerCase()),
+  );
   const breadcrumb =
     view !== "directions" ? (
       <nav className={styles.breadcrumb} aria-label="Навигация">
@@ -524,6 +584,7 @@ export function AdminTrainingSection() {
           type="button"
           className={styles.breadcrumbLink}
           onClick={() => {
+            setSearchTerm("");
             setView("directions");
             setSelectedDirection(null);
             setSelectedSection(null);
@@ -543,6 +604,7 @@ export function AdminTrainingSection() {
                 type="button"
                 className={styles.breadcrumbLink}
                 onClick={() => {
+                  setSearchTerm("");
                   setView("sections");
                   setSelectedSection(null);
                 }}
@@ -565,25 +627,38 @@ export function AdminTrainingSection() {
 
   return (
     <div className={styles.page}>
-      <CardsCommandRecovery onRecovered={(result) => { setModal(null); setTransformModalOpen(false); refresh(); if (typeof result === "object" && result && "draft_id" in result && canAccessSection(user, "tests")) router.push(adminHref(user, "tests")); }} />
-      <header className={styles.sectionHeader}>
-        <div>
-          {breadcrumb}
-          <span className={styles.sectionEyebrow}>Управление</span>
-          <h1 className={styles.sectionHeading}>Карточки</h1>
-          <p>{heroSubtitle}</p>
-        </div>
-        {view !== "directions" ? (
-          <EditOnly><Button
-            type="button"
-            className={styles.heroActionBtn}
-            onClick={openCreate}
-          >
-            <Plus size={16} aria-hidden />
-            {view === "sections" ? "Новый раздел" : "Новая карточка"}
-          </Button></EditOnly>
-        ) : null}
-      </header>
+      <CardsCommandRecovery
+        onRecovered={(result) => {
+          setModal(null);
+          setTransformModalOpen(false);
+          refresh();
+          if (
+            typeof result === "object" &&
+            result &&
+            "draft_id" in result &&
+            canAccessSection(user, "tests")
+          )
+            router.push(adminHref(user, "tests"));
+        }}
+      />
+      {view !== "directions" && (
+        <header className="manageTop">
+          <div>{breadcrumb}</div>
+          <EditOnly>
+            <Button
+              type="button"
+              className="adminPlus"
+              onClick={openCreate}
+              aria-label={
+                view === "sections" ? "Новый раздел" : "Новая карточка"
+              }
+              title={view === "sections" ? "Новый раздел" : "Новая карточка"}
+            >
+              <Plus size={22} aria-hidden />
+            </Button>
+          </EditOnly>
+        </header>
+      )}
 
       {error ? <p className={styles.alert}>{error}</p> : null}
 
@@ -599,56 +674,40 @@ export function AdminTrainingSection() {
             </p>
           </div>
         ) : (
-          <div className={styles.directionGrid}>
-            {directions.map((direction) => (
-              <button
-                key={direction.id}
-                type="button"
-                className={styles.directionCard}
-                onClick={() => {
-                  setSelectedDirection(direction);
-                  setView("sections");
-                }}
-              >
-                <span className={styles.directionCardIcon} aria-hidden>
-                  <BookOpen size={18} />
-                </span>
-                <h3 className={styles.directionCardTitle}>{direction.name}</h3>
-                <p className={styles.directionCardMeta}>
-                  {direction.topics_count} разделов · {direction.cards_count}{" "}
-                  карточек
-                </p>
-                <ChevronRight
-                  size={18}
-                  className={styles.directionCardArrow}
-                  aria-hidden
-                />
-              </button>
-            ))}
+          <div className="neo adminFolders">
+            <h2>Направления</h2>
+            <div className="folderGrid">
+              {directions.map((direction, i) => (
+                <button
+                  key={direction.id}
+                  className="folder"
+                  onClick={() => {
+                    setSelectedDirection(direction);
+                    setSearchTerm("");
+                    setView("sections");
+                  }}
+                >
+                  <FolderIcon color={i % 5} />
+                  <span>
+                    <b>{direction.name}</b>
+                    <small>
+                      {stackCount(
+                        direction.topics_count +
+                          publications.filter(
+                            (p) => p.direction_id === direction.id,
+                          ).length,
+                      )}
+                    </small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              ))}
+            </div>
           </div>
         )
       ) : view === "sections" && selectedDirection ? (
         <>
-          <div className={styles.catalogHeader}>
-            <div className={styles.directionTabs}>
-              {directions.map((direction) => (
-                <button
-                  key={direction.id}
-                  type="button"
-                  className={cn(
-                    styles.directionTab,
-                    selectedDirection.id === direction.id &&
-                      styles.directionTabActive,
-                  )}
-                  onClick={() => {
-                    setSelectedDirection(direction);
-                    setSelectedSection(null);
-                  }}
-                >
-                  {direction.name}
-                </button>
-              ))}
-            </div>
+          <div className="manageSearch">
             <AdminSearchField
               value={searchTerm}
               onChange={setSearchTerm}
@@ -656,83 +715,105 @@ export function AdminTrainingSection() {
             />
           </div>
 
-          <p className={styles.infoBanner}>
-            <Layers size={16} aria-hidden />
-            <span>
-              <strong>Manual-разделы</strong> создаются здесь. Разделы{" "}
-              <strong>из тестов</strong> ведут в раздел «Тесты» — там
-              редактируются вопросы и видимость ответов.
-              Разделы из экзаменов ведут в исходный экзамен для управления банком и подготовкой.
-            </span>
-          </p>
-
-          {filteredSections.length === 0 ? (
+          {filteredSections.length + visible.length === 0 ? (
             <div className={styles.empty}>
               <h2 className={styles.emptyTitle}>
-                {selectedDirection.sections.length === 0
+                {selectedDirection.sections.length + published.length === 0
                   ? "Разделов пока нет"
                   : "Ничего не найдено"}
               </h2>
               <p className={styles.emptyText}>
-                {selectedDirection.sections.length === 0
-                  ? `В направлении «${selectedDirection.name}» нет manual-разделов и опубликованных тестов с карточками. Создайте manual-раздел или добавьте тест в разделе «Тесты».`
+                {selectedDirection.sections.length + published.length === 0
+                  ? `В направлении «${selectedDirection.name}» пока нет стопок. Здесь появятся учебные карточки и одобренные работы учеников.`
                   : "Попробуйте изменить строку поиска."}
               </p>
             </div>
           ) : (
             <>
               <p className={styles.listMeta}>
-                {filteredSections.length} из {selectedDirection.sections.length}{" "}
-                разделов
+                {filteredSections.length + visible.length} из{" "}
+                {stackCount(
+                  selectedDirection.sections.length + published.length,
+                )}
               </p>
-              <div className={styles.sectionList}>
+              <div className="neo adminTiles tiles">
+                {visible.map((d) => (
+                  <div className="tile" key={"publication-" + d.id}>
+                    <button
+                      type="button"
+                      className="tileMain"
+                      onClick={() => onPublication?.(d)}
+                    >
+                      <Art d={d} />
+                      <div className="tBody">
+                        <small className="tag student">
+                          <Layers />
+                          {d.author
+                            ? "Автор стопки · " + d.author
+                            : "От учеников"}
+                        </small>
+                        <h3>{d.name}</h3>
+                        <p className="tiny">
+                          {quantity(d.stats.total)} ·{" "}
+                          {divisionName?.(d.division_id)}
+                        </p>
+                      </div>
+                      <ChevronRight />
+                    </button>
+                  </div>
+                ))}
                 {filteredSections.map((section) => {
                   const isTestSection = section.kind === "test";
                   const isExamSection = section.kind === "exam";
 
                   return (
-                    <div
-                      key={adminSectionKey(section)}
-                      className={styles.sectionCard}
-                    >
+                    <div key={adminSectionKey(section)} className="tile">
                       <button
                         type="button"
-                        className={styles.sectionCardMain}
+                        className="tileMain"
                         onClick={() => {
                           if (!selectedDirection) return;
                           openSection(selectedDirection, section);
                         }}
                       >
-                        <span
-                          className={cn(
-                            styles.sectionCardBadge,
-                            isTestSection && styles.sectionCardBadgeTest,
-                          )}
-                        >
-                          {isTestSection ? (
-                            <ClipboardList size={12} aria-hidden />
-                          ) : (
-                            <FileText size={12} aria-hidden />
-                          )}
-                          {isExamSection ? "Из экзамена" : isTestSection ? "Из теста" : "Manual"}
-                        </span>
-                        <h3 className={styles.sectionCardTitle}>
-                          {section.name}
-                        </h3>
-                        <p className={styles.sectionCardMeta}>
-                          {section.cards_count} карточек
-                          {isExamSection ? ` · ${section.training_enabled ? "подготовка открыта" : "подготовка скрыта"}` : ""}
-                          {isTestSection && section.visible === false
-                            ? " · ответы скрыты у студентов"
-                            : ""}
-                        </p>
+                        <Art
+                          d={{
+                            wall: wallFor(
+                              user?.organization_id,
+                              section.kind,
+                              section.test_id ?? section.exam_id ?? section.id,
+                            ),
+                          }}
+                        />
+                        <div className="tBody">
+                          <small className={"tag " + section.kind}>
+                            {isTestSection ? <ClipboardList /> : <Layers />}
+                            {isExamSection
+                              ? "Из экзамена"
+                              : isTestSection
+                                ? "Из теста"
+                                : "Учебные"}
+                          </small>
+                          <h3>{section.name}</h3>
+                          <p className="tiny">
+                            {quantity(section.cards_count)}
+                            {isExamSection
+                              ? ` · ${section.training_enabled ? "подготовка открыта" : "подготовка скрыта"}`
+                              : ""}
+                            {isTestSection && section.visible === false
+                              ? " · ответы скрыты у студентов"
+                              : ""}
+                          </p>
+                        </div>
                       </button>
-                      <div className={styles.rowActions}>
+                      <div className="tileActions">
                         {isTestSection || isExamSection ? (
                           <button
                             type="button"
                             className={styles.iconBtn}
-                            aria-label={isExamSection ? "Открыть экзамен" : "Открыть тест"}
+                            aria-label={
+                              isExamSection ? "Открыть экзамен" : "Открыть тест"
+                            }
                             onClick={() => {
                               if (!selectedDirection) return;
                               openSection(selectedDirection, section);
@@ -742,24 +823,33 @@ export function AdminTrainingSection() {
                           </button>
                         ) : (
                           <>
-                            <EditOnly><button
-                              type="button"
-                              className={styles.iconBtn}
-                              aria-label="Редактировать"
-                              onClick={() =>
-                                setModal({ kind: "section-edit", section })
-                              }
-                            >
-                              <Pencil size={16} />
-                            </button></EditOnly>
-                            <EditOnly><button
-                              type="button"
-                              className={cn(styles.iconBtn, styles.iconBtnDanger)}
-                              aria-label="Удалить"
-                              onClick={() => void handleDeleteSection(section)}
-                            >
-                              <Trash2 size={16} />
-                            </button></EditOnly>
+                            <EditOnly>
+                              <button
+                                type="button"
+                                className={styles.iconBtn}
+                                aria-label="Редактировать"
+                                onClick={() =>
+                                  setModal({ kind: "section-edit", section })
+                                }
+                              >
+                                <Pencil size={16} />
+                              </button>
+                            </EditOnly>
+                            <EditOnly>
+                              <button
+                                type="button"
+                                className={cn(
+                                  styles.iconBtn,
+                                  styles.iconBtnDanger,
+                                )}
+                                aria-label="Удалить"
+                                onClick={() =>
+                                  void handleDeleteSection(section)
+                                }
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </EditOnly>
                           </>
                         )}
                       </div>
@@ -775,15 +865,20 @@ export function AdminTrainingSection() {
         selectedSection.kind === "manual" ? (
         <>
           <div className={cn(styles.catalogHeader, styles.catalogHeaderEnd)}>
-            <EditOnly><Button
-              type="button"
-              variant="secondary"
-              disabled={cards.length === 0 || (BFF_DEV && !canAccessSection(user, "tests", "edit"))}
-              onClick={() => setTransformModalOpen(true)}
-            >
-              <Wand2 size={16} aria-hidden />
-              Трансформировать в тест
-            </Button></EditOnly>
+            <EditOnly>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={
+                  cards.length === 0 ||
+                  (BFF_DEV && !canAccessSection(user, "tests", "edit"))
+                }
+                onClick={() => setTransformModalOpen(true)}
+              >
+                <Wand2 size={16} aria-hidden />
+                Трансформировать в тест
+              </Button>
+            </EditOnly>
             <AdminSearchField
               value={searchTerm}
               onChange={setSearchTerm}
@@ -811,35 +906,39 @@ export function AdminTrainingSection() {
           ) : (
             <>
               <p className={styles.listMeta}>
-                {filteredCards.length} из {cards.length} карточек
+                {filteredCards.length} из {quantity(cards.length)}
               </p>
-              <div className={styles.cardList}>
+              <div className="adminPairs">
                 {filteredCards.map((card) => (
-                  <div key={card.id} className={styles.cardItem}>
-                    <div className={styles.cardItemBody}>
+                  <div key={card.id} className="adminPair">
+                    <div className="adminPairBody">
                       <p className={styles.cardQuestion}>{card.question}</p>
                       <p className={styles.cardAnswer}>
-                        <span className={styles.cardAnswerLabel}>Ответ: </span>
+                        <CornerDownRight size={16} />
                         {card.answer}
                       </p>
                     </div>
                     <div className={styles.rowActions}>
-                      <EditOnly><button
-                        type="button"
-                        className={styles.iconBtn}
-                        aria-label="Редактировать"
-                        onClick={() => setModal({ kind: "card-edit", card })}
-                      >
-                        <Pencil size={16} />
-                      </button></EditOnly>
-                      <EditOnly><button
-                        type="button"
-                        className={cn(styles.iconBtn, styles.iconBtnDanger)}
-                        aria-label="Удалить"
-                        onClick={() => void handleDeleteCard(card)}
-                      >
-                        <Trash2 size={16} />
-                      </button></EditOnly>
+                      <EditOnly>
+                        <button
+                          type="button"
+                          className={styles.iconBtn}
+                          aria-label="Редактировать"
+                          onClick={() => setModal({ kind: "card-edit", card })}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      </EditOnly>
+                      <EditOnly>
+                        <button
+                          type="button"
+                          className={cn(styles.iconBtn, styles.iconBtnDanger)}
+                          aria-label="Удалить"
+                          onClick={() => void handleDeleteCard(card)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </EditOnly>
                     </div>
                   </div>
                 ))}
@@ -872,5 +971,19 @@ export function AdminTrainingSection() {
         />
       ) : null}
     </div>
+  );
+}
+
+function quantity(n: number) {
+  return (
+    n +
+    " " +
+    (n % 100 >= 11 && n % 100 <= 14
+      ? "карточек"
+      : n % 10 === 1
+        ? "карточка"
+        : [2, 3, 4].includes(n % 10)
+          ? "карточки"
+          : "карточек")
   );
 }
