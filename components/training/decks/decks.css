@@ -1,4 +1,17 @@
 .neo {
+  --canvas: #fcfbf9;
+  --panel-bg: #fff;
+  --editor-top: #fcfbf9f2;
+  --field-border: #e3e0e1;
+  --soft: #f0eef7;
+  --soft-ink: #473a73;
+  --chip-bg: #f0efed;
+  --chip-ink: #625f70;
+  --selected-bg: var(--ink);
+  --control-hover: #eae5f9;
+  --track: #e5e3e9;
+  --fan-top: #fff;
+  --fan-base: #fbfbff;
   --ink: #232239;
   --mut: #706e81;
   --line: #e9e7e6;
@@ -9,7 +22,7 @@
     system-ui,
     sans-serif;
   color: var(--ink);
-  background: #fcfbf9;
+  background: var(--canvas);
   min-height: 100dvh;
   overflow-wrap: anywhere;
   letter-spacing: -0.1px;
@@ -116,13 +129,13 @@
   min-height: 44px;
   padding: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--panel-bg);
   box-shadow: 0 0 0 1px var(--line);
   flex: none;
 }
 .neo .soft {
-  background: #f0eef7;
-  color: #473a73;
+  background: var(--soft);
+  color: var(--soft-ink);
 }
 .neo .hot {
   background: var(--orange);
@@ -164,7 +177,7 @@
 }
 .neo .soft:hover,
 .neo .ic:not(.hot):hover {
-  background: #eae5f9;
+  background: var(--control-hover);
 }
 .neo .identity {
   font-size: 15px;
@@ -209,7 +222,7 @@
   height: 6px;
   width: 100%;
   border-radius: 10px;
-  background: #efedf1;
+  background: var(--track);
   overflow: hidden;
 }
 .neo .meter i {
@@ -230,8 +243,8 @@
 .neo textarea {
   position: relative;
   color: var(--ink);
-  border: 1px solid #e3e0e1;
-  background: white;
+  border: 1px solid var(--field-border);
+  background: var(--panel-bg);
   border-radius: 15px;
   min-height: 48px;
   min-width: 0;
@@ -294,17 +307,17 @@
   min-height: 38px;
   padding: 0 16px;
   font-size: 14px;
-  background: #f0efed;
-  color: #625f70;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
   border-radius: 24px;
   white-space: nowrap;
 }
 .neo .pills button.sel {
-  background: var(--ink);
+  background: var(--selected-bg);
   color: white;
 }
 .neo .pills button:not(.sel):hover {
-  background: #e9e4f6;
+  background: var(--control-hover);
 }
 .neo .tiles {
   display: grid;
@@ -315,7 +328,7 @@
   display: flex;
   align-items: center;
   gap: 19px;
-  background: white;
+  background: var(--panel-bg);
   border: 1px solid var(--line);
   border-radius: 21px;
   text-align: left;
@@ -527,7 +540,7 @@
   margin: auto;
   border: none;
   border-radius: 25px;
-  background: white;
+  background: var(--panel-bg);
   color: var(--ink);
   width: min(480px, 94vw);
   max-width: 100%;
@@ -622,7 +635,7 @@
   top: 0;
   z-index: 3;
   padding: 10px 0;
-  background: #fcfbf9f2;
+  background: var(--editor-top);
   backdrop-filter: blur(12px);
 }
 .neo .editHero {
@@ -670,7 +683,7 @@
   color: #706a7d;
 }
 .neo .entry .ic:hover {
-  background: #f1edfe;
+  background: var(--control-hover);
 }
 .neo .pair,
 .neo .decision {
@@ -704,10 +717,10 @@
   color: #57516c;
 }
 .neo .practice .meter {
-  background: #dfdaec;
+  background: var(--track);
 }
 .neo .practice .meter i {
-  background: #8261de;
+  background: var(--orange);
 }
 .neo .scene {
   position: relative;
@@ -736,13 +749,9 @@
   transform: rotate(2.5deg);
 }
 .neo .flipper {
+  perspective: 1450px;
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 0.36s cubic-bezier(0.2, 0.6, 0.35, 1);
-}
-.neo .flipper.turn {
-  transform: rotateY(180deg);
 }
 .neo .face {
   position: absolute;
@@ -814,7 +823,7 @@
   font-size: 18px;
 }
 .neo .decision .soft {
-  background: white;
+  background: var(--panel-bg);
   box-shadow: 0 0 0 1px #e5e1eb;
 }
 .neo .keyhelp {
@@ -1345,8 +1354,8 @@
   background: #f2f3f6;
   background: linear-gradient(
     142deg,
-    color-mix(in srgb, var(--light) 10%, white),
-    color-mix(in srgb, var(--accent) 21%, #fbfbff)
+    color-mix(in srgb, var(--light) 10%, var(--fan-top)),
+    color-mix(in srgb, var(--accent) 21%, var(--fan-base))
   );
 }
 .neo .fanBox {
@@ -1856,7 +1865,7 @@
   font-variant-numeric: tabular-nums;
 }
 .neo .deckProgress .meter {
-  background: #e8e6e9;
+  background: var(--track);
   height: 5px;
   margin-top: 9px;
 }
@@ -1918,7 +1927,7 @@
 }
 .neo .prefTabs button[aria-pressed="true"] {
   color: var(--ink);
-  background: white;
+  background: var(--panel-bg);
   box-shadow: 0 1px 4px #24203518;
 }
 .neo .batchPick .select {
@@ -1945,7 +1954,7 @@
   .neo .deckNav .ic:hover,
   .neo .deckTools .ic:hover,
   .neo .deckTools .find .ic:hover {
-    background: #e6e3e8;
+    background: var(--control-hover);
   }
 }
 @media (max-width: 700px) {
@@ -2037,7 +2046,7 @@
 }
 .neo.deck .steps i {
   flex: 1;
-  background: #e0dee4;
+  background: var(--track);
   border-radius: 8px;
   transition: background 0.18s;
 }
@@ -2045,7 +2054,7 @@
   background: var(--orange);
 }
 .neo.deck .meter {
-  background: #e0dee4;
+  background: var(--track);
 }
 .neo.deck .deckTools h2 {
   letter-spacing: -0.5px;
@@ -2059,7 +2068,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .neo.deck .item {
-  background: white;
+  background: var(--panel-bg);
   border-radius: 18px;
   box-shadow:
     0 1px 2px #231d3e0a,
@@ -2381,7 +2390,7 @@ body:has(.neo.deck) .deckMessage {
   padding: 17px;
   gap: 15px;
   min-height: 94px;
-  background: #fff;
+  background: var(--panel-bg);
   min-width: 0;
   text-align: left;
 }
@@ -2872,7 +2881,7 @@ body:has(.deckLayer) {
   background: #f6f5f7;
 }
 .neo .practice .meter {
-  background: #e2e1e7;
+  background: var(--track);
 }
 .neo .practice .meter i {
   background: var(--shade);
@@ -2933,7 +2942,6 @@ body:has(.deckLayer) {
   mask-position: 30% 72%;
 }
 .neo .motionCard {
-  perspective: 1450px;
   transform-origin: 50% 80%;
   will-change: transform;
 }
@@ -2942,13 +2950,10 @@ body:has(.deckLayer) {
   transform: translateY(14px) scale(0.958);
   pointer-events: none;
 }
-.neo .flipper {
-  transition: transform 0.44s cubic-bezier(0.33, 0.12, 0.18, 1);
-}
 .neo .studyFace {
-  background: white;
-  backface-visibility: hidden;
+  background: var(--panel-bg);
   -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: stretch;
@@ -2956,11 +2961,28 @@ body:has(.deckLayer) {
     0 2px 6px #23233a10,
     0 14px 28px #17213b13,
     0 0 0 1px #1b15220b;
-  transform: rotateY(0deg);
 }
 .neo .studyFace.reverse {
-  transform: rotateY(180deg);
   padding: var(--frame);
+}
+/* Each face travels only to the edge. WebKit can paint the back of a
+   scrollable face at 180 degrees, exposing a mirrored answer. */
+.neo .flipper .studyFace {
+  transform: rotateY(0deg);
+  transition:
+    transform 220ms ease-out 180ms,
+    visibility 0s 180ms;
+}
+.neo .flipper:not(.turn) .reverse,
+.neo .flipper.turn .question {
+  visibility: hidden;
+  transform: rotateY(-90deg);
+  transition:
+    transform 180ms ease-in,
+    visibility 0s 180ms;
+}
+.neo .flipper.turn .question {
+  transform: rotateY(90deg);
 }
 .neo .whiteFrame {
   position: relative;
@@ -2972,7 +2994,7 @@ body:has(.deckLayer) {
   min-width: 0;
   min-height: 0;
   padding: 27px 28px;
-  background: white;
+  background: var(--panel-bg);
   border-radius: var(--round);
 }
 .neo .reverse .whiteFrame {
@@ -3011,7 +3033,7 @@ body:has(.deckLayer) {
   box-shadow: 0 0 0 5px #fb6c452e;
 }
 .neo .scene[data-intent="again"] + .decision .soft {
-  background: #e6e3f0;
+  background: var(--control-hover);
   box-shadow: 0 0 0 5px #58527718;
 }
 .neo .scene + .decision {
@@ -3076,7 +3098,7 @@ body:has(.deckLayer) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .neo .motionCard .flipper {
+  .neo .motionCard .flipper .studyFace {
     transition: none;
   }
 }
@@ -3114,9 +3136,7 @@ body:has(.deckView) {
 .adminFrame {
   padding: 6px 0 48px;
 }
-.neo.deckView:has(.practice) {
-  overflow-x: hidden;
-}
+
 .neo .panel,
 .neo .wallDialog {
   margin: auto;
@@ -3174,6 +3194,219 @@ body:has(.deckView) {
     display: none;
   }
 }
+@media (max-width: 700px) {
+  .neo:is(.catalog, .mine) .nav {
+    margin: 0 0 6px;
+    gap: 0;
+    min-height: 54px;
+  }
+  .neo:is(.catalog, .mine) .nav button:not(.ic) + button:not(.ic) {
+    margin-left: clamp(10px, 4vw, 20px);
+  }
+  .neo:is(.catalog, .mine) .nav button:not(.ic) {
+    white-space: nowrap;
+    padding: 15px 0 14px;
+    font-size: clamp(14px, 4.2vw, 16px);
+  }
+  .neo:is(.catalog, .mine) .nav button:not(.ic) svg {
+    display: none;
+  }
+  .neo .catalogActions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+  }
+  .neo .catalogActions .ic {
+    position: relative;
+    margin: 0;
+    background: transparent;
+    box-shadow: none;
+    width: clamp(40px, 11.5vw, 44px);
+  }
+  .neo .catalogActions .ic:active {
+    background: var(--chip-bg);
+  }
+  .neo .catalogActions .ic[data-active="true"]::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 0 2px var(--canvas);
+  }
+  .neo.catalog .catalogActions .ic[data-active="true"] svg {
+    color: var(--orange);
+  }
+  .neo:is(.catalog, .mine) .nav .ic.hot {
+    margin-bottom: 0;
+    width: 40px;
+    min-height: 40px;
+  }
+  .neo .nav .catalogActions + .ic.hot {
+    margin-left: 4px;
+  }
+  .neo:is(.catalog, .mine) .nav .ic svg,
+  .neo.catalog .folderPath button svg {
+    width: 21px;
+    height: 21px;
+    color: inherit;
+  }
+  .neo.catalog .folderPath {
+    gap: 3px;
+    margin-bottom: 6px;
+    flex-wrap: nowrap;
+  }
+  .neo.catalog .folderPath button {
+    margin-left: -10px;
+    min-height: 44px;
+    width: 44px;
+    flex: none;
+  }
+  .neo.catalog .tools {
+    margin: 12px 0 8px;
+  }
+  .neo.catalog .find {
+    padding-right: 3px;
+  }
+  .neo.catalog .find .ic {
+    min-height: 40px;
+    width: 40px;
+    background: transparent;
+  }
+  .neo.catalog .panel {
+    margin: auto 0 0;
+    overscroll-behavior: contain;
+    padding: 16px 18px max(16px, env(safe-area-inset-bottom));
+  }
+  .neo.catalog .panel > .row .ic {
+    background: var(--chip-bg);
+    box-shadow: none;
+  }
+  .neo:is(.catalog, .mine) .tiles {
+    gap: 0;
+  }
+  .neo:is(.catalog, .mine) .tile.catalogRow {
+    gap: 12px;
+    padding: 12px 4px 12px 0;
+    min-height: 92px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+  }
+  .neo:is(.catalog, .mine) .catalogRow + .catalogRow {
+    border-top: 1px solid var(--line);
+  }
+  .neo:is(.catalog, .mine) .catalogRow:active:not(:disabled) {
+    background: var(--panel-bg);
+    transform: none;
+  }
+  .neo:is(.catalog, .mine) .catalogRow .art {
+    width: 76px;
+    height: 68px;
+    min-height: 0;
+    border-radius: 0;
+  }
+  .neo:is(.catalog, .mine) .catalogRow .fan,
+  .neo:is(.catalog, .mine) .catalogRow .art {
+    background: transparent;
+  }
+  .neo:is(.catalog, .mine) .catalogRow h3 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.25;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .neo:is(.catalog, .mine) .rowSource {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--mut);
+    letter-spacing: 0;
+  }
+  .neo:is(.catalog, .mine)
+    .rowSource:is([data-kind="student"], [data-kind="revise"]) {
+    --source: light-dark(#b84312, #ff966b);
+  }
+  .neo:is(.catalog, .mine)
+    .rowSource:is([data-kind="manual"], [data-kind="pending"]) {
+    --source: light-dark(#1662bd, #7bb6ff);
+  }
+  .neo:is(.catalog, .mine)
+    .rowSource:is([data-kind="test"], [data-kind="live"]) {
+    --source: light-dark(#08744b, #68d9a0);
+  }
+  .neo:is(.catalog, .mine) .rowSource[data-kind="exam"] {
+    --source: light-dark(#c23340, #ff858d);
+  }
+  .neo:is(.catalog, .mine) .rowSource svg,
+  .neo:is(.catalog, .mine) .sourceName {
+    color: var(--source, var(--mut));
+  }
+  .neo:is(.catalog, .mine) .rowSource svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+  }
+  .neo:is(.catalog, .mine) .rowCount {
+    margin-left: auto;
+    padding-left: 4px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+  .neo:is(.catalog, .mine) .catalogRow .meter {
+    margin-top: 8px;
+    height: 4px;
+  }
+  @media (max-width: 360px) {
+    .neo:is(.catalog, .mine) .tile.catalogRow {
+      gap: 8px;
+    }
+    .neo:is(.catalog, .mine) .catalogRow .art {
+      width: 60px;
+      height: 56px;
+    }
+    .neo:is(.catalog, .mine) .catalogRow h3 {
+      font-size: 16px;
+    }
+    .neo:is(.catalog, .mine) .rowSource {
+      font-size: 13px;
+    }
+  }
+  .neo .catalogKinds {
+    margin-top: 10px;
+  }
+  .neo .catalogKinds button {
+    justify-content: flex-start;
+    width: 100%;
+    gap: 14px;
+    padding: 0 14px;
+    min-height: 54px;
+    border-radius: 15px;
+  }
+  .neo .catalogKinds button > svg:first-child {
+    color: var(--mut);
+  }
+  .neo .catalogKinds button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--orange) 13%, var(--panel-bg));
+  }
+  .neo .catalogKinds button > svg + svg {
+    margin-left: auto;
+    color: var(--orange);
+    stroke-width: 2.5;
+  }
+}
+
 .deckError {
   position: fixed;
   top: 12px;
@@ -3209,4 +3442,357 @@ body:has(.deckView) {
   to {
     transform: translateX(70%);
   }
+}
+
+/* A lesson owns the visual viewport. Only the long answer can scroll. */
+.neo.lessonView {
+  --lesson-height: 100dvh;
+  --lesson-background: #fff;
+  min-height: 0;
+  height: 100vh;
+  height: var(--lesson-height);
+  bottom: auto;
+  background: var(--lesson-background);
+  overflow: hidden;
+  overscroll-behavior: none;
+  box-sizing: border-box;
+}
+html:has(.lessonView),
+body:has(.lessonView) {
+  overscroll-behavior: none;
+}
+.neo.lessonView > .wrap {
+  width: 100%;
+  max-width: 700px;
+  height: 100%;
+  padding: max(env(safe-area-inset-top), clamp(10px, 2.5dvh, 30px))
+    max(env(safe-area-inset-right), clamp(16px, 4vw, 30px))
+    max(env(safe-area-inset-bottom), clamp(14px, 3dvh, 32px))
+    max(env(safe-area-inset-left), clamp(16px, 4vw, 30px));
+  display: flex;
+  flex-direction: column;
+}
+.neo.lessonView .lessonRecovery,
+.neo.lessonView .deckError {
+  position: static;
+  transform: none;
+  width: 100%;
+  max-width: 640px;
+  max-height: 26dvh;
+  flex-shrink: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 auto 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 14px;
+}
+.neo.lessonView .lessonRecovery button {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  background: var(--orange);
+  color: #26170f;
+  font-size: 14px;
+}
+.neo.lessonView .practice {
+  width: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-height: 920px;
+}
+.neo.lessonView .practice > :not(.scene, .finish) {
+  flex-shrink: 0;
+}
+.neo.lessonView .practice h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.neo.lessonView .playmeta {
+  margin: clamp(10px, 2dvh, 22px) 0 8px;
+}
+.neo.lessonView .practice .scene {
+  flex: 1 1 0;
+  min-height: 0;
+  height: auto;
+  margin: clamp(16px, 3.8dvh, 40px) auto 0;
+}
+.neo.lessonView .scene + .decision {
+  margin: clamp(36px, 5.6dvh, 56px) 0 0;
+}
+.neo.lessonView .keyhelp {
+  margin-top: clamp(12px, 2.2dvh, 24px);
+}
+.neo.lessonView .finish {
+  width: 100%;
+  margin: auto;
+  padding: 16px 0;
+  overflow: auto;
+}
+.neo .whiteFrame > strong {
+  overscroll-behavior-y: contain;
+}
+@media (max-height: 610px) {
+  .neo.lessonView .keyhelp {
+    display: none;
+  }
+  .neo.lessonView .whiteFrame {
+    padding: 14px;
+    gap: 6px;
+  }
+  .neo.lessonView .scene {
+    --frame: 14px;
+  }
+  .neo.lessonView .decision button {
+    min-height: 46px;
+  }
+  .neo.lessonView .playmeta {
+    margin: 6px 0;
+  }
+  .neo.lessonView .finish > svg {
+    display: none;
+  }
+  .neo.lessonView .finish p,
+  .neo.lessonView .finish .full {
+    margin: 10px 0;
+  }
+}
+@media (max-height: 450px) {
+  .neo.lessonView > .wrap {
+    padding-block: max(4px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-bottom));
+  }
+  .neo.lessonView .practice h3 {
+    -webkit-line-clamp: 1;
+  }
+  .neo.lessonView .playmeta {
+    display: none;
+  }
+  .neo.lessonView .practice .scene {
+    margin-top: 10px;
+    --round: 16px;
+    --frame: 10px;
+  }
+  .neo.lessonView .scene + .decision {
+    margin-top: 26px;
+  }
+  .neo.lessonView .whiteFrame {
+    padding: 8px 14px;
+    gap: 4px;
+  }
+  .neo.lessonView .whiteFrame > strong {
+    font-size: 19px;
+  }
+  .neo.lessonView .whiteFrame > span {
+    font-size: 12px;
+  }
+  .neo.lessonView .finish h1 {
+    font-size: 22px;
+  }
+}
+
+/* Keep the cabinet's neutral dark canvas in portals, too. */
+html.dark .neo {
+  --canvas: var(--ds-bg);
+  --panel-bg: #252527;
+  --editor-top: #19191af5;
+  --line: #39393d;
+  --field-border: #414146;
+  --chip-bg: var(--ds-surface-muted);
+  --chip-ink: #d4d4da;
+  --selected-bg: #51403c;
+  --soft: #333238;
+  --soft-ink: #e4e3ed;
+  --control-hover: #404046;
+  --track: #434349;
+  --fan-top: #333337;
+  --fan-base: #232326;
+  --ink: #f5f5f7;
+  --mut: #b2b2bd;
+  --orange: #ff805c;
+  --purple: #bba9ff;
+  color-scheme: dark;
+}
+html.dark .neo.deck {
+  --deck-bg: var(--canvas);
+}
+html.dark .deckSheet {
+  background: var(--ds-bg);
+}
+html.dark .neo.lessonView {
+  --lesson-background: var(--canvas);
+}
+html.dark .neo :is(input, textarea)::placeholder {
+  color: #a5a5ae;
+  opacity: 1;
+}
+html.dark
+  .neo
+  :is(
+    .find,
+    .select svg,
+    .folderPath svg,
+    .deckTools .ic,
+    .entry .ic,
+    .tag.private,
+    .tag.own:not(.pending, .live, .revise),
+    .playmeta
+  ) {
+  color: var(--mut);
+}
+html.dark .neo :is(.link, .back, .folderPath button, .tag, .tag.student),
+html.dark .neo.moderation .tile .tag.pending,
+html.dark .neo .reviewDeck .tag.pending {
+  color: var(--purple);
+}
+html.dark .neo :is(.tag.test, .tag.revise, .tiny span, .item small) {
+  color: #ffac83;
+}
+html.dark .neo :is(.tag.exam, .tag.live) {
+  color: #72dabb;
+}
+html.dark .neo .pills button.sel {
+  background: #482f28;
+  color: #ffad93;
+  box-shadow: inset 0 0 0 1px #874a37;
+}
+html.dark .neo .hot {
+  color: #26170f;
+  box-shadow: none;
+}
+html.dark .neo .hot:hover {
+  background: #ff9679;
+}
+html.dark .neo :is(.tile, .folder):hover {
+  border-color: #605f68;
+  box-shadow: none;
+}
+html.dark .neo :is(.find, .select):focus-within {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px #bba9ff1e;
+}
+html.dark .neo :is(.panel, .wallDialog) {
+  background: var(--panel-bg);
+  box-shadow:
+    0 0 0 1px #ffffff12,
+    0 16px 64px #0006;
+}
+html.dark .neo :is(.panel, .wallDialog)::backdrop {
+  background: #0009;
+}
+html.dark .neo :is(.wallBody aside, .prefTabs) {
+  background: #1b1b1e;
+}
+html.dark .neo .prefTabs button[aria-pressed="true"] {
+  background: #414146;
+}
+html.dark .neo .deckNav .ic {
+  background: #19191ade;
+  color: white;
+}
+html.dark .neo.deck .item {
+  box-shadow: inset 0 0 0 1px #ffffff0b;
+}
+html.dark .neo.deck .item:hover {
+  box-shadow: inset 0 0 0 1px #ffffff24;
+}
+html.dark .neo.deck .item .answer {
+  color: #c1c1cc;
+}
+html.dark .neo.deck .item .number {
+  color: #a4a4b2;
+}
+html.dark .neo.deck .item .ic:not(.yes) svg {
+  border-color: #57575f;
+  color: #afaebc;
+}
+html.dark .neo.deck .item .ic:not(.yes):hover svg {
+  background: #193d35;
+  color: #79e7c9;
+  border-color: #337965;
+}
+html.dark .neo.deck :is(.deckActions, .reviewActions) {
+  background: #303034;
+  box-shadow:
+    inset 0 0 0 1px #ffffff1a,
+    0 8px 22px #0006;
+}
+html.dark .neo .notice {
+  color: #d0bfff;
+  background: #332d47;
+}
+html.dark .neo .notice p {
+  color: var(--ink);
+}
+html.dark .neo .notice.revise,
+html.dark .neo.adminTitle .count {
+  background: #482f28;
+  color: #ffb894;
+}
+html.dark .neo .notice.live {
+  background: #183931;
+  color: #83ebca;
+}
+html.dark .neo .notice .link {
+  color: inherit;
+}
+html.dark .neo .check input {
+  accent-color: var(--purple);
+}
+html.dark .neo .danger,
+html.dark .adminFrame .adminTiles .tileActions button[aria-label="Удалить"] {
+  color: #ff958b;
+}
+html.dark .adminFrame .adminTiles .tileActions button:hover {
+  background: var(--control-hover);
+}
+html.dark .adminFrame .adminPair {
+  background: #252527;
+  border-color: #39393d;
+  color: var(--ds-text);
+}
+html.dark .adminFrame .adminPair:before,
+html.dark .adminFrame .adminPairBody p + p {
+  color: #b2b2bd;
+}
+html.dark .neo .decision .soft {
+  background: var(--chip-bg);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+html.dark .neo .whiteFrame {
+  background: #28282c;
+}
+html.dark .neo .whiteFrame > span {
+  color: var(--mut);
+}
+html.dark .neo .whiteFrame > small {
+  color: color-mix(in srgb, var(--glow) 40%, white);
+}
+html.dark .neo .practice .meter i {
+  background: color-mix(in srgb, var(--glow) 65%, white);
+}
+html.dark .neo .studyFace.question {
+  box-shadow:
+    0 0 0 1px #ffffff18,
+    0 10px 30px #0004;
+}
+html.dark .neo .underCard {
+  box-shadow:
+    0 2px 6px #0003,
+    inset 0 0 0 1px #ffffff2b;
+}
+html.dark .deckError,
+html.dark .neo .deckError {
+  background: #492626;
+  color: #ffb3aa;
 }

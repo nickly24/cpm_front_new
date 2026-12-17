@@ -153,8 +153,7 @@
 }
 
 .reviewStatusIncorrect {
-  background: var(--ds-danger-bg);
-  color: var(--ds-danger);
+  color: light-dark(#b82e37,#ff9198);
 }
 
 .reviewPoints {
@@ -296,3 +295,11 @@
     font-size: 15px;
   }
 }
+
+.reviewCard .reviewQuestionText { font-size:19px; font-weight:600; line-height:1.4; margin-bottom:24px }
+.reviewCard .reviewStatus { padding:0; background:none; font-weight:550; font-size:14px }
+.reviewStatusCorrect { color:light-dark(#137653,#65d6a1) }
+.reviewSectionTitle { font-size:14px; text-transform:none; letter-spacing:normal; font-weight:500; color:var(--ds-text-secondary) }
+.reviewSections { gap:18px }
+.reviewAnswerBox, .reviewCorrectBox { font-size:16px; border:0; border-radius:14px; padding:14px 16px }
+.reviewExplanation { font-size:14px; margin-top:12px }

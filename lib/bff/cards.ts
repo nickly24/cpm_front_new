@@ -36,7 +36,12 @@ async function once<T>(key: string, run: () => Promise<T>): Promise<T> {
   const active = executions.get(key);
   if (active) return active as Promise<T>;
   const promise = run(); executions.set(key, promise);
-  try { return await promise; } finally { executions.delete(key); }
+  try { return await promise; } finally {
+    executions.delete(key);
+    // The journal is written before transport starts. Only a settled request
+    // can tell the recovery UI whether there is anything to retry.
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("cpm-cards-command"));
+  }
 }
 function scope(path = "") {
   const user = getIdentity()?.user;
@@ -53,7 +58,6 @@ function persist(command: CardsCommand, remove = false) {
   if (!remove) commands.push(command);
   if (remove) memory.delete(command.id); else memory.set(command.id, command);
   try { sessionStorage.setItem(storageKey(command.context), JSON.stringify(commands)); } catch { /* In-memory recovery remains available. */ }
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("cpm-cards-command"));
 }
 function commandFailure(command: CardsCommand, error: unknown): unknown {
   if (cardsUncertain(error)) { command.uncertain = true; persist(command); }
@@ -68,6 +72,11 @@ export function cardsPendingCommands(): CardsCommand[] {
   if (!getIdentity()?.user.account_id) return [];
   const contexts = new Set([scope(), scope("/transforms")]);
   return [...contexts].flatMap(readCommands);
+}
+// Commands restored after a reload have no active transport in this tab.
+export function cardsRecoveryCommands(): CardsCommand[] {
+  return cardsPendingCommands().filter(({ id }) =>
+    !executions.has(id) && !executions.has(`recover:${id}`));
 }
 export async function cardsRetry<T>(command: CardsCommand): Promise<T> {
   if (command.context !== scope(command.path)) throw new ApiError("Действие относится к другому кабинету", 409);

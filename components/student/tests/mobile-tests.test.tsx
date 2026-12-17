@@ -65,6 +65,21 @@ describe("question pages", () => {
     expect(select).toHaveBeenCalledWith(0);
   });
 
+  it("shows a compact counter and avoids repeating the same correct answer", async () => {
+    const review: TestSessionReview = {
+      sessionId: "review", testId: "test", questionOrder: [1], visible: true, showCorrectAnswers: true,
+      items: [{ questionId: 1, question: { questionId: 1, type: "text", text: "Столица России" },
+        studentAnswer: { questionId: 1, type: "text", textAnswer: "Москва" },
+        isCorrect: true, points: 1, correct: { correctAnswers: ["Москва"] } }],
+    };
+    mocks.review.mockResolvedValue({ success: true, review });
+    render(<TestReviewScreen sessionId="review" testTitle="Тест" onExit={vi.fn()} />);
+    expect(await screen.findByText("Москва")).toBeTruthy();
+    expect(screen.getByText("из 1").parentElement?.textContent).toBe("1 из 1");
+    expect(screen.getByRole("button", { name: "Все вопросы" }).textContent).toBe("");
+    expect(screen.getByRole("button", { name: "Назад" }).textContent).toBe("");
+  });
+
   it("renders one review question at a time and never exposes hidden correct answers", async () => {
     const review: TestSessionReview = { sessionId: "review", testId: "test", questionOrder: [1, 2], visible: true, showCorrectAnswers: false, items: [1, 2].map(id => ({ questionId: id, question: { questionId: id, type: "text", text: `Условие ${id}` }, studentAnswer: { questionId: id, type: "text", textAnswer: `Мой ответ ${id}` }, isCorrect: false, points: 0, correct: { correctAnswers: ["Скрытый ответ"] } })) };
     mocks.review.mockResolvedValue({ success: true, review });
@@ -93,6 +108,9 @@ it("retains the latest typed draft across back/forward navigation without changi
   expect(screen.queryByRole("button", { name: "Состояние сохранения" })).toBeNull();
   expect(screen.queryByText(/Зафиксировано 1 из 3/)).toBeNull();
   expect(screen.getByLabelText("Осталось времени")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Все вопросы" })).toBeNull();
+  expect(screen.queryByText("Вопросы теста")).toBeNull();
+  expect(screen.getByText("из 3").parentElement?.textContent).toBe("2 из 3");
   fireEvent.change(input, { target: { value: "Черновик перед немедленным переходом" } });
   fireEvent.click(screen.getByRole("button", { name: "Назад" }));
   const locked = await screen.findByRole("button", { name: "Первый ответ" });
@@ -117,4 +135,55 @@ it("retains the latest typed draft across back/forward navigation without changi
   expect(committed?.committedByQuestion[2].sequence).toBe(2);
   expect(screen.getByRole("textbox", { name: "Ваш ответ" })).toHaveProperty("value", "");
   expect(mocks.schedule).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the official editor outside the scrolling prompt and saves on keyboard dismissal and exit", async () => {
+  const viewport = Object.assign(new EventTarget(), { height: 812, offsetTop: 0, scale: 1 });
+  vi.stubGlobal("visualViewport", viewport);
+  const now = Date.now();
+  const attempt = {
+    attemptId: "keyboard-attempt", testId: "test", testVersionId: "version", schemaVersion: 2,
+    status: "in_progress", remainingSeconds: 1800, timeExpired: false, answeredCount: 0,
+    totalQuestions: 1, serverNowEpochMs: now, answerDeadlineEpochMs: now + 1800000,
+    uploadDeadlineEpochMs: now + 3600000, answers: [], questionOrder: [1],
+    questions: [{ questionId: 1, type: "text", locked: false, text: "Длинное условие. ".repeat(80) }],
+  } as TestAttempt;
+  await saveV2Bundle(createV2Bundle(attempt, "Тест"));
+  const exit = vi.fn();
+  const previous = document.documentElement.style.overflow;
+  const mounted = render(<OfficialTestAttemptScreen testId="test" testTitle="Тест"
+    resumeAttemptId={attempt.attemptId} onExit={exit} onCompleted={vi.fn()} />);
+  const field = await screen.findByRole("textbox", { name: "Ваш ответ" });
+  const root = screen.getByRole("dialog", { name: "Прохождение теста" });
+  const prompt = root.querySelector<HTMLElement>("[data-test-scroll]")!;
+  expect(prompt.contains(field)).toBe(false);
+  expect(document.documentElement.style.overflow).toBe("hidden");
+  prompt.scrollTop = 114;
+  field.focus();
+  fireEvent.change(field, { target: { value: "Первая строка" } });
+  act(() => {
+    viewport.height = 298;
+    viewport.offsetTop = 70;
+    viewport.dispatchEvent(new Event("resize"));
+    viewport.dispatchEvent(new Event("scroll"));
+  });
+  expect(root.style.height).toBe("298px");
+  expect(root.style.top).toBe("70px");
+  expect(prompt.scrollTop).toBe(114);
+  expect(document.activeElement).toBe(field);
+  fireEvent.click(screen.getByRole("button", { name: "Скрыть клавиатуру" }));
+  expect(document.activeElement).not.toBe(field);
+  await waitFor(async () => expect((await loadV2Bundle(attempt.attemptId))?.draftsByQuestion[1])
+    .toEqual({ type: "text", textAnswer: "Первая строка" }));
+  field.focus();
+  fireEvent.change(field, { target: { value: "Первая строка\nПродолжение" } });
+  fireEvent.click(screen.getByRole("button", { name: "К списку тестов" }));
+  expect(exit).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Выйти" }));
+  await waitFor(() => expect(exit).toHaveBeenCalledTimes(1));
+  const saved = await loadV2Bundle(attempt.attemptId);
+  expect(saved?.draftsByQuestion[1]).toEqual({ type: "text", textAnswer: "Первая строка\nПродолжение" });
+  expect(saved?.committedByQuestion[1]).toBeUndefined();
+  mounted.unmount();
+  expect(document.documentElement.style.overflow).toBe(previous);
 });

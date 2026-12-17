@@ -1,6 +1,6 @@
 "use client";
 
-import { BFF_DEV, BFF_EXTERNAL_TESTS_DEV } from "@/lib/config";
+import { BFF_DEV } from "@/lib/config";
 import {AttendanceWorkspace} from "@/components/attendance/workspace";
 import { AIStudio } from "@/components/admin/ai-studio/studio";
 import { AdminSectionAccess } from "@/components/admin/admin-section-access";
@@ -79,16 +79,7 @@ export function SectionContent(props: SectionContentProps) {
   return <SectionBody {...props} />;
 }
 
-function SectionBody(props: SectionContentProps) {
-  const pendingExternalTests = BFF_DEV && !BFF_EXTERNAL_TESTS_DEV
-    && ["tests", "test-results"].includes(props.section) && (props.role === "admin" || props.role === "student");
-  return <>
-    {pendingExternalTests && <div className="ds-card" role="status"><p>Тесты вне системы пока недоступны. В этом разделе отображаются тесты, пройденные в системе.</p></div>}
-    <ConnectedSectionBody {...props} />
-  </>;
-}
-
-function ConnectedSectionBody({
+function SectionBody({
   role,
   section,
   trainPathSegments = [],

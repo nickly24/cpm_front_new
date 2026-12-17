@@ -75,3 +75,9 @@
  .section{margin:8px 0}
  .modal{padding:18px}
 }
+
+@media (max-width:768px) {
+  .path[data-student=true] > :not(.back), .path[data-student=true] .back span { display:none }
+  .path[data-student=true] .back { border:0; background:none; justify-content:center; padding:0; margin-left:-10px; width:44px; height:44px }
+  .path[data-student=true] .back svg { width:23px; height:23px }
+}

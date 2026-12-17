@@ -5,8 +5,9 @@ import { formatAttemptDeadline } from "@/lib/student/test-attempt-catalog";
 import { BFF_DEV } from "@/lib/config";
 import { useContextGuard } from "@/lib/bff/use-context-guard";
 import styles from "./test-attempt.module.css";
+import layout from "./official.module.css";
 import player from "../test-player.module.css";
-import { QuestionPagination } from "../question-pagination";
+import { QuestionProgress } from "../question-pagination";
 import { useTestViewport } from "../use-test-viewport";
 import { TestAttemptSubmitDialog } from "./test-attempt-submit-dialog";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -31,8 +32,8 @@ import {
   createEmptyDraft, draftFromStoredAnswer, formatRemainingSeconds,
   isDraftValid, toggleMultipleAnswer,
 } from "@/lib/student/test-attempt-utils";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Clock3, Send, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, ArrowRight, Check, CheckCircle2, ChevronLeft, Clock3, KeyboardOff, LockKeyhole, Send, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface OfficialAttemptProps {
   testId: string;
@@ -47,7 +48,8 @@ type Phase = "confirm" | "loading" | "active" | "sealed" | "uploading" | "done" 
 
 export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
   const overlayRef = useTestViewport();
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const navigatingRef = useRef(false);
   const [navigating, setNavigating] = useState(false);
@@ -57,7 +59,7 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [timerReady, setTimerReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<"confirm" | "error" | null>(null);
+  const [dialog, setDialog] = useState<"confirm" | "error" | "exit" | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [viewQuestionId, setViewQuestionId] = useState<number | null>(null);
   const [score, setScore] = useState<number | null>(null);
@@ -83,6 +85,32 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
   const committedCount = bundle ? Object.keys(bundle.committedByQuestion).length : 0;
   const uploadWindowClosed = bundle?.localStatus === "upload_window_closed";
   const isSealed = Boolean(bundle?.finalSnapshot) || bundle?.localStatus === "sealing" || uploadWindowClosed || phase === "sealed";
+
+  // Keep a short question in view without trapping a long one above the choices.
+  const showingQuestion = Boolean(draft) && (phase === "active" || phase === "sealed");
+  useLayoutEffect(() => {
+    const area = mainRef.current;
+    const prompt = questionRef.current?.parentElement;
+    if (!showingQuestion || !area || !prompt || typeof ResizeObserver === "undefined") return;
+    const updateEdge = () => {
+      area.toggleAttribute("data-more", area.scrollHeight - area.scrollTop - area.clientHeight > 4);
+    };
+    const measure = () => {
+      const sticky = currentQuestion?.type !== "text" && area.clientHeight - prompt.offsetHeight >= 200 && prompt.offsetHeight <= area.clientHeight * 0.36;
+      area.toggleAttribute("data-pin", sticky);
+      area.style.scrollPaddingTop = sticky ? (prompt.offsetHeight + 12) + "px" : "";
+      updateEdge();
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    for (const child of area.children) observer.observe(child);
+    area.addEventListener("scroll", updateEdge, { passive:true });
+    return () => {
+      area.removeEventListener("scroll", updateEdge);
+      observer.disconnect();
+    };
+  }, [showingQuestion, currentQuestion?.questionId, currentQuestion?.type]);
 
   const applyBundle = useCallback((next: AttemptV2Bundle) => {
     setBundle(next);
@@ -220,11 +248,21 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
   const persistCurrentDraft = useCallback(async () => {
     const latestDraft = draftRef.current;
     if (!draftDirty.current || !bundle || !currentQuestion || !latestDraft || isSealed || bundle.committedByQuestion[String(currentQuestion.questionId)]) return bundle;
-    await draftWriteChain.current.catch(() => undefined);
-    const next = await saveDraft(bundle.attemptId, currentQuestion.questionId, latestDraft);
+    // Blur, pagehide and navigation can arrive together on a phone. Queue the
+    // latest value once the pending write finishes, never after a newer edit.
+    if (textSaveTimer.current) window.clearTimeout(textSaveTimer.current);
+    textSaveTimer.current = null;
+    const write = draftWriteChain.current.catch(() => undefined)
+      .then(() => saveDraft(bundle.attemptId, currentQuestion.questionId, latestDraft));
+    draftWriteChain.current = write;
+    const next = await write;
     if (draftRef.current === latestDraft) draftDirty.current = false;
     setBundle(next); return next;
   }, [bundle, currentQuestion, isSealed]);
+
+  const saveBeforeLeaving = useCallback(() => {
+    void persistCurrentDraft().catch(() => setError("Не удалось сохранить черновик на устройстве."));
+  }, [persistCurrentDraft]);
 
   const changeDraft = (next: AnswerDraft, immediate: boolean) => {
     draftRef.current = next;
@@ -232,24 +270,8 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
     setDraft(next);
     if (!bundle || !currentQuestion) return;
     if (textSaveTimer.current) window.clearTimeout(textSaveTimer.current);
-    if (immediate) {
-      textSaveTimer.current = null;
-      const write = draftWriteChain.current.catch(() => undefined)
-        .then(() => saveDraft(bundle.attemptId, currentQuestion.questionId, next));
-      draftWriteChain.current = write;
-      void write
-        .then((saved) => { if (draftRef.current === next) draftDirty.current = false; setBundle(saved); })
-        .catch(() => setError("Не удалось сохранить черновик на устройстве."));
-      return;
-    }
-    textSaveTimer.current = window.setTimeout(() => {
-      const write = draftWriteChain.current.catch(() => undefined)
-        .then(() => saveDraft(bundle.attemptId, currentQuestion.questionId, next));
-      draftWriteChain.current = write;
-      void write
-        .then((saved) => { if (draftRef.current === next) draftDirty.current = false; setBundle(saved); })
-        .catch(() => setError("Не удалось сохранить черновик на устройстве."));
-    }, 250);
+    if (immediate) saveBeforeLeaving();
+    else textSaveTimer.current = window.setTimeout(saveBeforeLeaving, 250);
   };
 
   useEffect(() => () => {
@@ -257,11 +279,11 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
   }, []);
 
   useEffect(() => {
-    const save = () => { void persistCurrentDraft(); };
+    const save = saveBeforeLeaving;
     const visibility = () => { if (document.visibilityState === "hidden") save(); };
     window.addEventListener("pagehide", save); document.addEventListener("visibilitychange", visibility);
     return () => { window.removeEventListener("pagehide", save); document.removeEventListener("visibilitychange", visibility); };
-  }, [persistCurrentDraft]);
+  }, [saveBeforeLeaving]);
 
   const timerAttemptId = bundle?.attemptId;
   const timerStatus = bundle?.localStatus;
@@ -366,7 +388,7 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
     finally { navigatingRef.current = false; setNavigating(false); }
   };
 
-  const requestFinish = async () => {
+  const prepareFinish = async () => {
     if (!bundle) return;
     await persistCurrentDraft();
     const latest = await loadV2Bundle(bundle.attemptId);
@@ -426,16 +448,45 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
     if (next) await upload(next);
   };
 
-  const exit = async () => {
-    await persistCurrentDraft().catch(() => undefined);
-    if (window.confirm("Выйти в систему? Таймер не остановится, текущий выбор останется изменяемым черновиком.")) props.onExit();
+  const requestFinish = async () => {
+    if (navigatingRef.current) return;
+    navigatingRef.current = true;
+    try {
+      textRef.current?.blur();
+      await prepareFinish();
+    } catch {
+      setError("Не удалось сохранить ответы. Повторите попытку.");
+    } finally {
+      navigatingRef.current = false;
+    }
   };
 
-  if (phase === "confirm") return <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Прохождение теста"><div className={styles.attemptCenterState}>
-    <h2 className={styles.attemptCenterTitle}>Начать тест?</h2>
-    <p className={styles.attemptCenterText}>{props.testTitle}{props.timeLimitMinutes ? ` · ${props.timeLimitMinutes} мин.` : ""}<br/>Тест будет загружен на устройство. После старта таймер не останавливается, всё время считается по Москве.</p>
-    <div className={styles.submitDialogActions}><button className={styles.submitDialogBtnSecondary} onClick={props.onExit}>Отмена</button><button className={styles.submitDialogBtnPrimary} onClick={() => void handleConfirmedStart()}>Начать тест</button></div>
-  </div></div>;
+  const exit = async () => {
+    try {
+      await persistCurrentDraft();
+      props.onExit();
+    } catch {
+      setDialog(null);
+      setError("Не удалось сохранить черновик. Повторите выход.");
+    }
+  };
+
+  if (phase === "confirm") return (
+    <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Прохождение теста">
+      <div className={layout.start}>
+        <div>
+          {props.timeLimitMinutes ? <p className={layout.duration}><Clock3 size={18}/>{props.timeLimitMinutes} мин</p> : null}
+          <h2>{props.testTitle}</h2>
+          <p>После старта таймер не остановится даже при выходе. Время московское.</p>
+          <p>Нажимая «Далее», вы фиксируете ответ. Его можно будет посмотреть, но изменить уже нельзя.</p>
+          <div className={player.actions}>
+            <button className={player.secondary} onClick={props.onExit}>Отмена</button>
+            <button className={player.primary} onClick={() => void handleConfirmedStart()}>Начать тест</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
   if (phase === "loading" || phase === "uploading") return <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Прохождение теста"><div className={styles.attemptCenterState}><LoadingState label={phase === "loading" ? "Подготовка теста…" : "Отправка ответов…"} variant="compact" /></div></div>;
   if (phase === "fatal") return <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Прохождение теста"><div className={styles.attemptCenterState}><AlertCircle size={42}/><h2 className={styles.attemptCenterTitle}>Не удалось открыть тест</h2><p className={styles.attemptCenterText}>{error}</p><button className={styles.attemptBackBtn} onClick={() => void initializeFromAttempt(props.resumeAttemptId)} >Повторить</button><button className={styles.attemptBackBtn} onClick={props.onExit}>В систему</button></div></div>;
   if (phase === "done") return <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Прохождение теста"><div className={styles.attemptCenterState}><CheckCircle2 size={48} color="#16a34a"/><h2 className={styles.attemptCenterTitle}>{BFF_DEV ? "Ответы приняты" : "Тест сдан"}</h2>{!BFF_DEV && score != null ? <p className={styles.attemptScoreValue}>{score}</p> : null}<p className={styles.attemptCenterText}>{BFF_DEV ? "Тест отправлен в очередь на проверку. Статус и результат появятся в карточке теста после проверки." : "Результат принят сервером."}</p><button className={styles.attemptSubmitBtn} onClick={props.onCompleted}>В систему</button></div></div>;
@@ -458,30 +509,76 @@ export function OfficialTestAttemptScreen(props: OfficialAttemptProps) {
   const activeCommitted = Boolean(bundle.committedByQuestion[String(bundle.currentQuestionId)]);
   const unanswered = Math.max(0, questions.length - committedCount - (!activeCommitted && currentEditableDraft && isDraftValid(currentEditableDraft) ? 1 : 0));
 
-  return <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Прохождение теста">
-    {dialog ? <TestAttemptSubmitDialog mode={dialog} isPractice={false} timeExpired={isSealed} loading={false} errorDescription={error} descriptionOverride={dialog === "confirm" ? `Будет зафиксировано ответов: ${questions.length - unanswered} из ${questions.length}. Пропущено: ${unanswered}. После завершения изменить ответы нельзя.` : null} onCancel={() => setDialog(null)} onConfirm={() => void confirmFinish()} onRetry={() => void upload()} /> : null}
+  const locked = committed || isSealed;
+  const disabled = navigating || clockBlocked || locked;
+  const writing = currentQuestion.type === "text";
+  const multiple = currentQuestion.type === "multiple";
+  const dialogText = dialog === "exit"
+    ? isSealed ? "Ответы останутся на устройстве." : "Таймер продолжит отсчёт. Черновик останется на этом устройстве."
+    : dialog === "confirm"
+      ? `Будет зафиксировано ответов: ${questions.length - unanswered} из ${questions.length}. Пропущено: ${unanswered}. После завершения изменить ответы нельзя.`
+      : null;
+
+  return <div className={player.overlay} ref={overlayRef} data-official="" role="dialog" aria-modal="true" aria-label="Прохождение теста">
+    {dialog ? <TestAttemptSubmitDialog mode={dialog} isPractice={false} timeExpired={isSealed} loading={false} errorDescription={error} descriptionOverride={dialogText} onCancel={() => setDialog(null)} onConfirm={() => dialog === "exit" ? void exit() : void confirmFinish()} onRetry={() => void upload()} /> : null}
     <header className={player.header}>
-      <button type="button" className={player.iconButton} onClick={() => void exit()} aria-label="К списку тестов" title="К списку тестов"><ArrowLeft size={20}/></button>
+      <button type="button" className={player.iconButton} disabled={navigating} onClick={() => { textRef.current?.blur(); setDialog("exit"); }} aria-label="К списку тестов" title="К списку тестов"><ChevronLeft size={24}/></button>
       <span className={`${player.timer} ${player.timerCenter} ${remainingSeconds <= 60 ? player.timerWarning : ""}`} aria-label="Осталось времени"><Clock3 size={17}/>{formatRemainingSeconds(remainingSeconds)}</span>
-      {!isSealed ? <button type="button" className={player.iconButton} onClick={() => void requestFinish()} disabled={navigating} aria-label="Завершить тест" title="Завершить тест"><Send size={18}/></button> : null}
+      {!isSealed ? <button type="button" className={layout.send} onClick={() => void requestFinish()} disabled={navigating} aria-label="Завершить тест" title="Завершить тест"><Send size={20} strokeWidth={2}/></button> : null}
       {isSealed ? <span className={player.headerSpacer} aria-hidden/> : null}
     </header>
-    <QuestionPagination pages={questions.map(q => ({ id: q.questionId, status: bundle.committedByQuestion[String(q.questionId)] ? "answered" : "empty", disabled: !isSealed && !bundle.committedByQuestion[String(q.questionId)] && q.questionId !== bundle.currentQuestionId }))} currentIndex={currentIndex} onSelect={navigateQuestion} disabled={navigating} summary={`Зафиксировано ${committedCount} из ${questions.length}`} />
-    {error ? <p className={player.error} role="alert">{error}</p> : null}
-    <main className={player.main} ref={mainRef} data-test-scroll>
-      <section className={`${styles.attemptQuestionCard} ${player.card}`} aria-labelledby="official-question-title">
-        <div className={player.questionType}><span>{currentQuestion.type === "single" ? "Выберите один ответ" : currentQuestion.type === "multiple" ? "Выберите несколько ответов" : "Напишите ответ"}</span></div>
-        <h2 id="official-question-title" ref={questionRef} tabIndex={-1} className={player.questionText}>{currentQuestion.text}</h2>
-        {currentQuestion.type === "text" ? <textarea aria-label="Ваш ответ" rows={3} className={`${styles.attemptTextInput} ${player.input}`} value={draft.type === "text" ? draft.textAnswer : ""} disabled={navigating || clockBlocked || committed || isSealed} onChange={(e) => changeDraft({ type: "text", textAnswer: e.target.value }, false)} onBlur={() => void persistCurrentDraft()} placeholder="Введите ответ…"/> : <div className={styles.attemptOptions} role="group" aria-label="Варианты ответа">{(currentQuestion.answers ?? []).map((option) => {
-          const selected = currentQuestion.type === "single" ? draft.type === "single" && draft.selectedAnswer === option.id : draft.type === "multiple" && draft.selectedAnswers.includes(option.id);
-          return <button type="button" key={option.id} aria-pressed={selected} disabled={navigating || clockBlocked || committed || isSealed} className={`${styles.attemptOption} ${player.option} ${currentQuestion.type === "multiple" ? player.multipleOption : ""} ${selected ? styles.attemptOptionSelected : ""}`.trim()} onClick={() => changeDraft(currentQuestion.type === "single" ? { type: "single", selectedAnswer: option.id } : toggleMultipleAnswer(draft as Extract<AnswerDraft,{type:"multiple"}>, option.id), true)}><span className={styles.attemptOptionMarker} aria-hidden/><span>{option.text}</span></button>;
-        })}</div>}
-      </section>
+    <QuestionProgress currentIndex={currentIndex} pages={questions.map(q => ({
+      id: q.questionId,
+      status: bundle.committedByQuestion[String(q.questionId)] ? "answered" : "empty",
+    }))} />
+    <main className={layout.body} data-writing={writing} aria-labelledby="official-question-title">
+      <div className={layout.scroll} ref={mainRef} data-test-scroll>
+        {error && <p className={player.error} role="alert">{error}</p>}
+        {clockBlocked && <p className={player.error} role="alert">Системное время изменилось. Подключитесь к сети для сверки.</p>}
+        <div className={layout.prompt}>
+          {locked ? <span className={layout.hint}><LockKeyhole size={14}/>Ответ зафиксирован</span> : !writing ? (
+            <span className={layout.hint}>
+              {multiple ? "Несколько ответов" : "Выберите один ответ"}
+              {multiple && draft.type === "multiple" && <span aria-live="polite">Выбрано {draft.selectedAnswers.length}</span>}
+            </span>
+          ) : null}
+          <h2 id="official-question-title" ref={questionRef} tabIndex={-1}>{currentQuestion.text}</h2>
+        </div>
+        {!writing && (
+          <div className={layout.options} role="group" aria-label="Варианты ответа">
+            {(currentQuestion.answers ?? []).map((option) => {
+              const selected = draft.type === "single" ? draft.selectedAnswer === option.id : draft.type === "multiple" && draft.selectedAnswers.includes(option.id);
+              return (
+                <button key={option.id} type="button" className={layout.option} data-multiple={multiple}
+                  aria-pressed={selected} disabled={disabled}
+                  onClick={() => {
+                    if (draft.type === "multiple") changeDraft(toggleMultipleAnswer(draft, option.id), true);
+                    else changeDraft({ type: "single", selectedAnswer: option.id }, true);
+                  }}>
+                  <span className={layout.marker} aria-hidden>{selected && multiple && <Check size={15} strokeWidth={3}/>}</span>
+                  <span>{option.text}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {writing && (
+        <div className={layout.editor}>
+          <textarea key={currentQuestion.questionId} ref={textRef} aria-label="Ваш ответ" aria-describedby="official-question-title"
+            placeholder="Введите ответ…" rows={3} autoComplete="off" spellCheck={false}
+            value={draft.type === "text" ? draft.textAnswer : ""} readOnly={locked} disabled={navigating || clockBlocked}
+            onChange={e => changeDraft({ type: "text", textAnswer: e.target.value }, false)}
+            onBlur={saveBeforeLeaving}/>
+          {!disabled && <button type="button" aria-label="Скрыть клавиатуру" onMouseDown={e => e.preventDefault()} onClick={() => questionRef.current?.focus({ preventScroll: true })}>
+            <KeyboardOff size={20}/>
+          </button>}
+        </div>
+      )}
     </main>
     <footer className={player.footer}><div className={player.footerInner}>
-      {clockBlocked ? <p className={player.error} role="alert">Системное время изменилось. Подключитесь к сети для сверки.</p> : null}
       <div className={player.actions}>
-        <button type="button" className={player.secondary} disabled={navigating || currentIndex === 0} onClick={() => void navigateQuestion(currentIndex - 1)}><ArrowLeft size={17}/>Назад</button>
+        <button type="button" className={player.previous} aria-label="Назад" disabled={navigating || currentIndex === 0} onClick={() => void navigateQuestion(currentIndex - 1)}><ChevronLeft size={23}/></button>
         {!isSealed ? <button type="button" className={player.primary} disabled={navigating || (!committed && (clockBlocked || !isDraftValid(draft)))} onClick={() => committed && !isLast ? void navigateQuestion(currentIndex + 1) : isLast ? void requestFinish() : void handleNext()}>{navigating ? "Сохраняем…" : isLast ? "Завершить тест" : "Далее"}{isLast ? <Send size={17}/> : <ArrowRight size={17}/>}</button> : uploadWindowClosed ? <button type="button" className={player.primary} onClick={() => setQueueOpen(true)}>Получить помощь</button> : <button type="button" className={player.primary} onClick={() => void upload()}><Send size={17}/>Отправить ответы</button>}
       </div>
     </div></footer>

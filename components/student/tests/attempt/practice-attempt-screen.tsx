@@ -29,6 +29,7 @@ import {
 } from "@/lib/student/test-attempt-utils";
 import {
   ArrowLeft,
+  ChevronLeft,
   ArrowRight,
   CheckCircle2,
   Send,
@@ -322,7 +323,7 @@ export function PracticeAttemptScreen({
                 }
               }}
             >
-              <span className={styles.attemptOptionMarker} />
+              <span className={styles.attemptOptionMarker} data-idle={!selected && !currentFeedback} />
               <span className={styles.attemptOptionText}>{option.text}</span>
             </button>
           );
@@ -334,10 +335,10 @@ export function PracticeAttemptScreen({
   return (
     <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Тренировка">
       <header className={player.header}>
-        <button type="button" className={player.iconButton} onClick={handleExit} aria-label="К списку тестов"><ArrowLeft size={20}/></button>
+        <button type="button" className={player.iconButton} onClick={handleExit} aria-label="К списку тестов"><ChevronLeft size={24}/></button>
         <span className={player.timerCenter}>Тренировка</span><span className={player.headerSpacer} aria-hidden/>
       </header>
-      <QuestionPagination pages={questions.map((question, index) => ({ id: question.questionId, status: feedbackByQuestion.has(question.questionId) ? feedbackByQuestion.get(question.questionId)!.isCorrect ? "correct" : "incorrect" : "empty", disabled: !feedbackByQuestion.has(question.questionId) && index > maxAccessibleIndex }))} currentIndex={currentIndex} onSelect={goToQuestion} disabled={busy} summary={`Проверено ${attempt.answeredCount} из ${questions.length}`} />
+      <QuestionPagination compact pages={questions.map((question, index) => ({ id: question.questionId, status: feedbackByQuestion.has(question.questionId) ? feedbackByQuestion.get(question.questionId)!.isCorrect ? "correct" : "incorrect" : "empty", disabled: !feedbackByQuestion.has(question.questionId) && index > maxAccessibleIndex }))} currentIndex={currentIndex} onSelect={goToQuestion} disabled={busy} summary={`Проверено ${attempt.answeredCount} из ${questions.length}`} />
       {error ? <p className={player.error} role="alert">{error}</p> : null}
       <main className={player.main} ref={mainRef} data-test-scroll>
           <article className={`${styles.attemptQuestionCard} ${player.card}`}>
@@ -364,7 +365,7 @@ export function PracticeAttemptScreen({
       </main>
       <footer className={player.footer}><div className={player.footerInner}>
         <div className={player.actions}>
-          <button type="button" className={player.secondary} disabled={busy || currentIndex === 0} onClick={() => goToQuestion(currentIndex - 1)}><ArrowLeft size={17}/>Назад</button>
+          <button type="button" aria-label="Назад" className={player.previous} disabled={busy || currentIndex === 0} onClick={() => goToQuestion(currentIndex - 1)}><ChevronLeft size={23}/></button>
           {currentFeedback ? <button type="button" className={player.primary} disabled={busy} onClick={goNext}>{currentIndex === questions.length - 1 ? "Завершить" : "Далее"}{currentIndex === questions.length - 1 ? <Send size={17}/> : <ArrowRight size={17}/>}</button> : <button type="button" className={player.primary} disabled={busy || !isDraftValid(draft)} onClick={() => void handleCheck()}>{busy ? "Проверяем…" : "Проверить ответ"}<CheckCircle2 size={17}/></button>}
         </div>
       </div></footer>

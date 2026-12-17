@@ -67,9 +67,9 @@ export function CatalogFolders({navigation:nav,directions,direction,folder,onOpe
   if (folder?.id !== "none" && (admin || loose > 0)) destinations.push(unfiled);
   return <div className={css.section}>
     <div className={css.line}>
-      <nav className={css.path} aria-label="Путь в каталоге">
-        <button type="button" className={css.back} onClick={() => onOpen(folder ? here : "")}>
-          <ArrowLeft size={16} aria-hidden/>Назад
+      <nav className={css.path} data-student={!admin && !manage} aria-label="Путь в каталоге">
+        <button type="button" className={css.back} aria-label="Назад" onClick={() => onOpen(folder ? here : "")}>
+          <ArrowLeft size={16} aria-hidden/><span>Назад</span>
         </button>
         <button type="button" onClick={() => onOpen("")}>Направления</button>
         <ChevronRight size={15} aria-hidden/>

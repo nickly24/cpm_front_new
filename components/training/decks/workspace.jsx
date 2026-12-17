@@ -17,6 +17,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Settings2,
+  Funnel,
   Search,
   X,
   Pencil,
@@ -110,20 +111,24 @@ function Icon({ i: I, t, on, c = "", off = false }) {
     </button>
   );
 }
+function SourceIcon({ d, author = false }) {
+  const I =
+    {
+      manual: Layers,
+      exam: GraduationCap,
+      test: ClipboardList,
+      student: author ? UserRound : Users,
+      own:
+        { pending: Clock3, revise: MessageCircle, live: CheckCheck }[
+          getReq(d)?.state
+        ] || LockKeyhole,
+    }[d.kind] || Layers;
+  return <I aria-hidden="true" />;
+}
 function Badge({ d }) {
-  let I = {
-    manual: Layers,
-    exam: GraduationCap,
-    test: ClipboardList,
-    student: Users,
-    own:
-      { pending: Clock3, revise: MessageCircle, live: CheckCheck }[
-        getReq(d)?.state
-      ] || LockKeyhole,
-  }[d.kind];
   return (
     <small className={"tag " + d.kind + " " + getReq(d)?.state}>
-      <I />
+      <SourceIcon d={d} />
       {info(d)}
     </small>
   );
@@ -150,6 +155,7 @@ function Modal({ title, close, children, wide = false }) {
   return (
     <dialog
       ref={el}
+      aria-label={title}
       className={"panel " + (wide ? "wide" : "")}
       onClick={(e) => {
         if (e.target === el.current) {
@@ -192,20 +198,37 @@ function Select({ title, val, opts, on, cls = "" }) {
     </label>
   );
 }
-function Searchbox({ v, on, text }) {
+function Searchbox({ v, on, text, inputRef, onDismiss }) {
   return (
     <label className="find">
       <Search />
       <input
+        ref={inputRef}
         aria-label={text}
+        enterKeyHint={onDismiss ? "search" : undefined}
+        onKeyDown={(e) => {
+          if (!onDismiss || e.nativeEvent.isComposing) return;
+          if (e.key === "Escape") onDismiss();
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
         placeholder={text}
         value={v}
         onChange={(e) => on(e.target.value)}
       />
-      {v && <Icon i={X} t="Очистить" on={() => on("")} />}
+      {v && (
+        <Icon
+          i={X}
+          t="Очистить"
+          on={() => {
+            on("");
+            inputRef?.current?.focus();
+          }}
+        />
+      )}
     </label>
   );
 }
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { FolderIcon } from "@/components/test-folders/catalog";
 import { useContext, useLayoutEffect } from "react";
 import { CollapseDeck, DeckLayer } from "./layer";
@@ -287,6 +310,43 @@ function useLibrary(admin, hasDivision) {
   }, [admin, version, hasDivision]);
   return { library, refresh, loading, error };
 }
+const kindIcons = {
+  all: SquareStack,
+  manual: Layers,
+  test: ClipboardList,
+  exam: GraduationCap,
+  student: Users,
+};
+
+function CatalogRow({ deck, stats, direction, open }) {
+  const { learned, total, answer_changed: changed } = stats;
+  const student = deck.kind === "student";
+  const source = student ? deck.author || "От учеников" : info(deck);
+  const kind =
+    deck.kind === "own" ? getReq(deck)?.state || "private" : deck.kind;
+  return (
+    <button className="tile catalogRow" onClick={() => open(deck)}>
+      <Art d={deck} />
+      <div className="tBody">
+        <h3>{deck.name}</h3>
+        <div className="rowSource" data-kind={kind}>
+          <SourceIcon d={deck} author={!!deck.author} />
+          <span>
+            <span className="sourceName">{source}</span>
+            {direction && " · " + direction}
+            {changed > 0 && " · Обновлено " + changed}
+          </span>
+          <span className="rowCount">
+            <span className="sr-only">Выучено </span>
+            {learned} из {total}
+          </span>
+        </div>
+        <Bar s={stats} />
+      </div>
+    </button>
+  );
+}
+
 function Catalog({
   dirs,
   decks,
@@ -310,26 +370,70 @@ function Catalog({
     [retry, reload] = useState(0);
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
+  const mobile = useMediaQuery("(max-width: 700px)");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const searchInput = useRef(null);
+  const searchButton = useRef(null);
   const type = mine ? "all" : kind;
+  const options = Object.entries(kinds).filter(
+    ([k]) => k !== "student" || hasDivision,
+  );
+  const showSearch = !mobile || (!mine && (searchOpen || !!input));
+
+  useLayoutEffect(() => {
+    if (searchOpen) searchInput.current?.focus();
+  }, [searchOpen]);
+
+  // Don't carry a hidden search or open sheet across a layout change.
+  if (!mobile && (filtersOpen || searchOpen)) {
+    setFiltersOpen(false);
+    setSearchOpen(false);
+  }
+  if (mobile && mine && (input || q)) {
+    search("");
+    query("");
+  }
+
   const reset = () => {
     show(12);
     next(1);
     assign({ items: [], more: false });
     fail("");
   };
+  function chooseKind(k) {
+    if (k !== type) {
+      reset();
+      select(k);
+    }
+    setFiltersOpen(false);
+  }
+  function dismissSearch() {
+    setSearchOpen(false);
+    search("");
+    if (q) {
+      query("");
+      reset();
+    }
+    searchButton.current?.focus({ preventScroll: true });
+  }
   function folder(id) {
+    setSearchOpen(false);
     reset();
     search("");
     query("");
     setTab(id);
   }
   useEffect(() => {
+    const term = input.trim().toLowerCase();
+    // An unchanged search won't refetch the folder after a reset.
+    if (term === q) return;
     const timer = setTimeout(() => {
-      query(input.trim().toLowerCase());
+      query(term);
       reset();
     }, 300);
     return () => clearTimeout(timer);
-  }, [input]);
+  }, [input, q]);
   useEffect(() => {
     if (mine || type === "student" || (!dir && !q)) return;
     const controller = new AbortController(),
@@ -422,24 +526,49 @@ function Catalog({
             Каталог
           </button>
           {hasDivision && (
-            <>
+            <button
+              className={mine ? "sel" : ""}
+              onClick={() => folder("mine")}
+            >
+              <SquareStack />
+              Мои стопки
+            </button>
+          )}
+          {mobile && !mine && (
+            <div className="catalogActions">
               <button
-                className={mine ? "sel" : ""}
-                onClick={() => folder("mine")}
+                className="ic"
+                aria-label={showSearch ? "Закрыть поиск" : "Поиск"}
+                aria-expanded={showSearch}
+                ref={searchButton}
+                onClick={() =>
+                  showSearch ? dismissSearch() : setSearchOpen(true)
+                }
               >
-                <SquareStack />
-                Мои стопки
+                {showSearch ? <X /> : <Search />}
               </button>
-              <Icon
-                c="hot"
-                i={Plus}
-                t="Создать стопку"
-                on={() => {
-                  folder("mine");
-                  create();
-                }}
-              />
-            </>
+              <button
+                className="ic"
+                aria-label={"Фильтр: " + kinds[type]}
+                aria-haspopup="dialog"
+                aria-expanded={filtersOpen}
+                data-active={type !== "all"}
+                onClick={() => setFiltersOpen(true)}
+              >
+                <Funnel />
+              </button>
+            </div>
+          )}
+          {hasDivision && (
+            <Icon
+              c="hot"
+              i={Plus}
+              t="Создать стопку"
+              on={() => {
+                folder("mine");
+                create();
+              }}
+            />
           )}
         </div>
         {!hasDivision && (
@@ -450,52 +579,84 @@ function Catalog({
         )}
         {dir && (
           <nav className="folderPath" aria-label="Путь в каталоге">
-            <button onClick={() => folder("root")}>Направления</button>
-            <ChevronRight />
+            <button
+              onClick={() => folder("root")}
+              aria-label={mobile ? "К направлениям" : undefined}
+            >
+              {mobile ? <ArrowLeft /> : "Направления"}
+            </button>
+            {!mobile && <ChevronRight />}
             <b aria-current="page">{dir.name}</b>
           </nav>
         )}
-        <div className="tools">
-          <Searchbox
-            v={input}
-            text={root ? "Поиск по всем направлениям" : "Найти стопку"}
-            on={search}
-          />
-        </div>
+        {showSearch && (
+          <div className="tools">
+            <Searchbox
+              inputRef={mobile ? searchInput : undefined}
+              onDismiss={mobile ? dismissSearch : undefined}
+              v={input}
+              text={root ? "Поиск по всем направлениям" : "Найти стопку"}
+              on={search}
+            />
+          </div>
+        )}
         {mine ? (
           <p className="muted intro">
             <LockKeyhole />
             Личные стопки видишь только ты. Для публикации отправь копию на
             проверку.
           </p>
+        ) : mobile ? (
+          filtersOpen && (
+            <Modal
+              title="Источник карточек"
+              close={() => setFiltersOpen(false)}
+            >
+              <div className="catalogKinds">
+                {options.map(([k, label]) => {
+                  const KindIcon = kindIcons[k];
+                  return (
+                    <button
+                      key={k}
+                      aria-pressed={type === k}
+                      onClick={() => chooseKind(k)}
+                    >
+                      <KindIcon />
+                      {label}
+                      {type === k && <Check />}
+                    </button>
+                  );
+                })}
+              </div>
+            </Modal>
+          )
         ) : (
           <div className="pills">
-            {Object.entries(kinds)
-              .filter(([k]) => k !== "student" || hasDivision)
-              .map(([k, label]) => (
-                <button
-                  key={k}
-                  className={type === k ? "sel" : ""}
-                  aria-pressed={type === k}
-                  onClick={(e) => {
-                    reset();
-                    select(k);
-                    e.currentTarget.scrollIntoView({
-                      block: "nearest",
-                      inline: "nearest",
-                    });
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+            {options.map(([k, label]) => (
+              <button
+                key={k}
+                className={type === k ? "sel" : ""}
+                aria-pressed={type === k}
+                onClick={(e) => {
+                  chooseKind(k);
+                  e.currentTarget.scrollIntoView({
+                    block: "nearest",
+                    inline: "nearest",
+                  });
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         )}
         {!!groups.length && (
           <section className="folders">
-            <div className="row">
-              <h2>Направления</h2>
-            </div>
+            {!mobile && (
+              <div className="row">
+                <h2>Направления</h2>
+              </div>
+            )}
             <div className="folderGrid">
               {groups.map((x, i) => (
                 <button
@@ -517,6 +678,18 @@ function Catalog({
         <div className="tiles">
           {list.slice(0, shown).map((d) => {
             const s = stats[code(d)] || d.stats;
+            if (mobile)
+              return (
+                <CatalogRow
+                  key={code(d)}
+                  deck={d}
+                  stats={s}
+                  open={open}
+                  direction={
+                    root && dirs.find((x) => x.id === d.direction_id)?.name
+                  }
+                />
+              );
             return (
               <button key={code(d)} className="tile" onClick={() => open(d)}>
                 <Art d={d} />
@@ -818,14 +991,19 @@ export default function DeckWorkspace({ admin }) {
   ) : null;
   const detail = screen === "detail" && deck;
   const isEditor = screen === "edit" || screen === "add";
-  const panel = (
-    <>
-      {problem && covered && document.querySelector(".neo dialog[open]")
-        ? createPortal(footer, document.querySelector(".neo dialog[open]"))
-        : footer}
-      <CardsCommandRecovery onRecovered={recover} />
-    </>
-  );
+  const panel =
+    screen === "play" ? (
+      <CardsCommandRecovery compact onRecovered={recover}>
+        {footer}
+      </CardsCommandRecovery>
+    ) : (
+      <>
+        {problem && covered && document.querySelector(".neo dialog[open]")
+          ? createPortal(footer, document.querySelector(".neo dialog[open]"))
+          : footer}
+        <CardsCommandRecovery onRecovered={recover} />
+      </>
+    );
   return (
     <>
       {opening && (
@@ -948,7 +1126,12 @@ export default function DeckWorkspace({ admin }) {
               </>
             </DeckLayer>
           ) : (
-            <div className="neo deckView" role="dialog" aria-modal="true">
+            <div
+              className={isEditor ? "neo deckView" : "neo deckView lessonView"}
+              role="dialog"
+              aria-modal="true"
+              aria-label={isEditor ? "Редактор стопки" : "Занятие"}
+            >
               <div className="wrap">
                 {panel}
                 {isEditor ? (
@@ -1760,6 +1943,26 @@ function PlayPage({ d, back, mark }) {
   let c = cards[0],
     done = start.length - cards.length;
   const controller = useRef();
+  const player = useRef(null);
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    const root = player.current.closest(".lessonView");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const previous = meta?.content;
+    const fit = () => {
+      if (viewport && viewport.scale === 1) {
+        root.style.setProperty("--lesson-height", viewport.height + "px");
+      }
+    };
+    fit();
+    viewport?.addEventListener("resize", fit);
+    if (meta) meta.content = getComputedStyle(root).backgroundColor;
+    player.current.querySelector("button")?.focus({ preventScroll: true });
+    return () => {
+      viewport?.removeEventListener("resize", fit);
+      if (meta) meta.content = previous;
+    };
+  }, []);
   async function answer(yes) {
     if (!c) return;
     if (yes && c.status !== "learned" && !(await mark(c, true))) {
@@ -1806,7 +2009,7 @@ function PlayPage({ d, back, mark }) {
     return () => removeEventListener("keydown", key);
   });
   return (
-    <div className="practice" style={cardTheme(d.wall)}>
+    <div ref={player} className="practice" style={cardTheme(d.wall)}>
       <div className="row">
         <Icon i={ArrowLeft} t="Назад к разделу" on={back} />
         <h3>{d.name}</h3>

@@ -10,13 +10,18 @@ export function useTestViewport() {
     const element = root.current;
     if (!element) return;
     const viewport = window.visualViewport;
-    const mobile = window.matchMedia("(max-width: 768px), (max-height: 500px) and (pointer: coarse)").matches;
-    element.style.height = mobile && viewport ? `${viewport.height}px` : "100dvh";
-    element.style.top = mobile && viewport ? `${viewport.offsetTop}px` : "0px";
+    const mobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+    // Don't reflow the test while the learner pinch-zooms a question.
+    if (viewport && viewport.scale > 1.01) return;
+    element.style.height = mobile && viewport?.height ? `${viewport.height}px` : "100dvh";
+    element.style.top = mobile && viewport ? `${Math.max(0, viewport.offsetTop)}px` : "0px";
     if (frame.current !== null) window.cancelAnimationFrame(frame.current);
     frame.current = window.requestAnimationFrame(() => {
       const input = document.activeElement;
       const editing = (input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement) && element.contains(input);
+      // The official text editor is outside the scrolling prompt and sizes
+      // itself from the overlay. Focus changes must not move the navigation.
+      if (element.hasAttribute("data-official")) return;
       element.dataset.compactInput = String(mobile && editing && (viewport?.height ?? window.innerHeight) < 360);
       if (!mobile || !editing) return;
       const scroller = input.closest<HTMLElement>("[data-test-scroll]");
@@ -37,7 +42,12 @@ export function useTestViewport() {
   }, [update]);
 
   useEffect(() => {
+    const html = document.documentElement;
+    const previousOverflow = html.style.overflow;
+    const previousOverscroll = html.style.overscrollBehavior;
     const previous = document.body.style.overflow;
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
     document.body.style.overflow = "hidden";
     const viewport = window.visualViewport;
     const trapFocus = (event: KeyboardEvent) => {
@@ -51,20 +61,32 @@ export function useTestViewport() {
       else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
+    // WebKit sometimes reports its last offset only after keyboard animation.
+    let settle: number | undefined;
+    const settleViewport = () => {
+      update();
+      window.clearTimeout(settle);
+      settle = window.setTimeout(update, 350);
+    };
     viewport?.addEventListener("resize", update);
     viewport?.addEventListener("scroll", update);
     window.addEventListener("resize", update);
-    document.addEventListener("focusin", update);
-    document.addEventListener("focusout", update);
+    window.addEventListener("orientationchange", settleViewport);
+    document.addEventListener("focusin", settleViewport);
+    document.addEventListener("focusout", settleViewport);
     document.addEventListener("keydown", trapFocus);
     update();
     return () => {
+      html.style.overflow = previousOverflow;
+      html.style.overscrollBehavior = previousOverscroll;
       document.body.style.overflow = previous;
       viewport?.removeEventListener("resize", update);
       viewport?.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
-      document.removeEventListener("focusin", update);
-      document.removeEventListener("focusout", update);
+      window.removeEventListener("orientationchange", settleViewport);
+      window.clearTimeout(settle);
+      document.removeEventListener("focusin", settleViewport);
+      document.removeEventListener("focusout", settleViewport);
       document.removeEventListener("keydown", trapFocus);
       if (frame.current !== null) window.cancelAnimationFrame(frame.current);
     };

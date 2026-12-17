@@ -8,6 +8,24 @@ beforeEach(() => {
   vi.stubGlobal("sessionStorage", { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) });
 });
 describe("Cards owner boundary", () => {
+  it("journals a slow progress write silently and offers recovery only after interruption", async () => {
+    let rejectRequest!: (error: Error) => void;
+    domain.mockImplementationOnce(() => new Promise((_, reject) => { rejectRequest = reject; }));
+    const cards = await import("./cards");
+    const path = "/sections/deck/42/learned";
+    const saved = cards.cardsCommand(path, "POST", { card_ref: "deck:42:3" });
+    expect(cards.cardsPendingCommands()).toHaveLength(1);
+    expect(cards.cardsRecoveryCommands()).toEqual([]);
+    vi.resetModules();
+    const restored = await import("./cards");
+    expect(restored.cardsRecoveryCommands()).toHaveLength(1);
+    rejectRequest(Object.assign(new Error("timeout"), {status: 503}));
+    await expect(saved).rejects.toThrow();
+    expect(cards.cardsRecoveryCommands()).toMatchObject([{ path, uncertain: true }]);
+    domain.mockResolvedValueOnce({ status: "learned" });
+    await cards.cardsRecover(cards.cardsRecoveryCommands()[0]);
+    expect(cards.cardsRecoveryCommands()).toEqual([]);
+  });
   it("merges manual, test and exam sections without losing a zero or owner rounding", async () => {
     domain.mockResolvedValue({ directions: [{ id: 4, name: "Общее направление", sections: [{ kind: "manual", refId: "5", name: "Карточки", stats: { total: 40, learned: 1, unlearned: 39, answer_changed: 0, progress_percent: 2 } }, { kind: "test", refId: "a".repeat(24), name: "Тест", stats: { total: 0, learned: 0, unlearned: 0, answer_changed: 0, progress_percent: 0 } }] }] });
     examTrainingTree.mockResolvedValue([{ id: 4, name: "Общее направление", sections: [{ kind: "exam", refId: "7", name: "Экзамен", stats: { total: 0, learned: 0 }, total_cards: 0, learned_cards: 0 }], total_cards: 0, learned_cards: 0, progress_percent: 0 }]);

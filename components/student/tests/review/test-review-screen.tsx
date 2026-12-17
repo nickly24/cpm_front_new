@@ -19,9 +19,9 @@ import {
 } from "@/lib/student/test-review-utils";
 import {
   ArrowLeft,
+  ChevronLeft,
   ArrowRight,
   CheckCircle2,
-  Target,
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -124,42 +124,14 @@ export function TestReviewScreen({
   return (
     <div className={player.overlay} ref={overlayRef} role="dialog" aria-modal="true" aria-label="Разбор теста">
       <header className={player.header}>
-        <button type="button" className={player.iconButton} onClick={onExit} aria-label="К списку тестов"><ArrowLeft size={20}/></button>
-        <div className={player.heading}><span className={player.eyebrow}>Разбор теста</span><h1 className={player.title}>{review.testTitle || testTitle}</h1><div className={player.headerMeta}>{score != null ? <span><Target size={12}/> {score} баллов</span> : null}<span>Верно {correctCount} из {review.items.length}</span></div></div>
+        <button type="button" className={player.iconButton} onClick={onExit} aria-label="К списку тестов"><ChevronLeft size={24}/></button>
+        <div className={player.heading}><h1 className={player.title}>{review.testTitle || testTitle}</h1><div className={player.headerMeta}>{score != null ? <span>Балл · {score}</span> : null}<span>Верно {correctCount} из {review.items.length}</span></div></div>
       </header>
-      {review.items.length ? <QuestionPagination pages={review.items.map(item => ({ id: item.questionId, status: item.isCorrect ? "correct" : "incorrect" }))} currentIndex={currentIndex} onSelect={index => { setCurrentIndex(index); mainRef.current?.scrollTo({ top: 0 }); }} summary={`Верно ${correctCount} из ${review.items.length}`} /> : null}
+      {review.items.length ? <QuestionPagination compact pages={review.items.map(item => ({ id: item.questionId, status: item.isCorrect ? "correct" : "incorrect" }))} currentIndex={currentIndex} onSelect={index => { setCurrentIndex(index); mainRef.current?.scrollTo({ top: 0 }); }} summary={`Верно ${correctCount} из ${review.items.length}`} /> : null}
       <div className={player.main} ref={mainRef} data-test-scroll>
-      <details className={styles.reviewExplanation}>
-        <summary>О разборе и доступности ответов</summary>
 
-        {review.showCorrectAnswers ? (
-          <p className={styles.reviewNotice}>
-            Показаны ваши ответы и правильные варианты. Вопросы — в том порядке,
-            в котором вы их проходили
-            {review.completedAt
-              ? ` · сдан ${formatTestDate(review.completedAt)}`
-              : ""}
-            {review.timeSpentMinutes != null
-              ? ` · ${review.timeSpentMinutes} мин`
-              : ""}
-            .
-          </p>
-        ) : (
-          <p
-            className={`${styles.reviewNotice} ${styles.reviewNoticeHidden}`.trim()}
-          >
-            Правильные ответы пока скрыты преподавателем. Видны только ваши ответы
-            и отметка верно / неверно
-            {review.completedAt
-              ? ` · сдан ${formatTestDate(review.completedAt)}`
-              : ""}
-            .
-          </p>
-        )}
-      </details>
         <div className={styles.reviewList}>
           {review.items.slice(currentIndex, currentIndex + 1).map((item) => {
-            const index = currentIndex;
             const studentText = getStudentAnswerText(item);
             const correctText = getCorrectAnswerText(item);
             const statusClass = item.isCorrect
@@ -172,9 +144,6 @@ export function TestReviewScreen({
             return (
               <article key={item.questionId} className={`${styles.reviewCard} ${player.card}`}>
                 <div className={styles.reviewCardHead}>
-                  <span className={styles.reviewQuestionIndex}>
-                    Вопрос {index + 1}
-                  </span>
                   <span
                     className={`${styles.reviewStatus} ${statusClass}`.trim()}
                   >
@@ -207,7 +176,7 @@ export function TestReviewScreen({
                     </div>
                   </div>
 
-                  {review.showCorrectAnswers && correctText ? (
+                  {review.showCorrectAnswers && correctText && (!item.isCorrect || correctText.trim() !== studentText.trim()) ? (
                     <div>
                       <p className={styles.reviewSectionTitle}>
                         Правильный ответ
@@ -220,9 +189,37 @@ export function TestReviewScreen({
             );
           })}
         </div>
+      <details className={styles.reviewExplanation}>
+        <summary>{review.showCorrectAnswers ? "О разборе" : "Почему ответы скрыты?"}</summary>
+
+        {review.showCorrectAnswers ? (
+          <p className={styles.reviewNotice}>
+            Показаны ваши ответы и правильные варианты. Вопросы — в том порядке,
+            в котором вы их проходили
+            {review.completedAt
+              ? ` · сдан ${formatTestDate(review.completedAt)}`
+              : ""}
+            {review.timeSpentMinutes != null
+              ? ` · ${review.timeSpentMinutes} мин`
+              : ""}
+            .
+          </p>
+        ) : (
+          <p
+            className={`${styles.reviewNotice} ${styles.reviewNoticeHidden}`.trim()}
+          >
+            Правильные ответы пока скрыты преподавателем. Видны только ваши ответы
+            и отметка верно / неверно
+            {review.completedAt
+              ? ` · сдан ${formatTestDate(review.completedAt)}`
+              : ""}
+            .
+          </p>
+        )}
+      </details>
       </div>
       {review.items.length ? <footer className={player.footer}><div className={player.footerInner}><div className={player.actions}>
-        <button type="button" className={player.secondary} disabled={currentIndex === 0} onClick={() => { setCurrentIndex(index => index - 1); mainRef.current?.scrollTo({ top: 0 }); }}><ArrowLeft size={17}/>Назад</button>
+        <button type="button" aria-label="Назад" className={player.previous} disabled={currentIndex === 0} onClick={() => { setCurrentIndex(index => index - 1); mainRef.current?.scrollTo({ top: 0 }); }}><ChevronLeft size={23}/></button>
         <button type="button" className={player.primary} onClick={() => { if (currentIndex === review.items.length - 1) onExit(); else { setCurrentIndex(index => index + 1); mainRef.current?.scrollTo({ top: 0 }); } }}>{currentIndex === review.items.length - 1 ? "К списку тестов" : "Далее"}<ArrowRight size={17}/></button>
       </div></div></footer> : <p className={player.status}>В этом разборе нет доступных вопросов.</p>}
     </div>

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StudentTestsSection } from "./student-tests-section";
-import { TESTS_STATUS_FILTER_OPTIONS } from "./tests-filter-options";
+
 import type { StudentTestItem } from "@/lib/student/tests-types";
 const mocks = vi.hoisted(() => ({ catalog: vi.fn(), all: vi.fn(), directions: vi.fn(), mobile: true, desktop:false, observers: new Set<IntersectionObserverCallback>() }));
 vi.mock("@/lib/config", () => ({ BFF_DEV: true }));
@@ -70,31 +70,23 @@ it("preserves already loaded cards after a failed append and retries the same pa
   expect(mocks.catalog.mock.calls.map(call => call[0])).toEqual([1, 2, 2]);
 });
 
-it("keeps filters inside search, applies the combined draft once and discards cancelled edits", async () => {
+it("opens title search in place and restores the catalog on Escape", async () => {
   render(<StudentTestsSection />); await screen.findByText("Тест 1");
-  expect(screen.queryByRole("button", { name: "Изменить поиск тестов" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Все тесты" }));
+  fireEvent.click(screen.getByRole("button", {name:"Все тесты"}));
   await waitFor(() => expect(mocks.all).toHaveBeenCalled());
-  expect(screen.queryByRole("group", { name: "Статус" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Изменить поиск тестов" }));
-  const dialog = within(screen.getByRole("dialog", { name: "Настройки поиска тестов" }));
-  fireEvent.click(dialog.getByRole("button", { name: /^Статус/ }));
-  const statuses = within(dialog.getByRole("group", { name: "Статус" }));
-  expect(statuses.getAllByRole("button")).toHaveLength(TESTS_STATUS_FILTER_OPTIONS.length);
-  fireEvent.click(statuses.getByRole("button", { name: /Ожидают отправки/ }));
-  fireEvent.click(dialog.getByRole("button", { name: /^Направление/ }));
-  fireEvent.click(dialog.getByRole("button", { name: "Право" }));
-  expect(mocks.all.mock.lastCall?.[0]).toBe("Все направления");
-  fireEvent.click(dialog.getByRole("button", { name: "Найти тесты" }));
-  await waitFor(() => expect(mocks.all.mock.lastCall?.[0]).toBe("Право"));
-  expect(mocks.all.mock.lastCall?.[3].status).toBe("pending_upload");
-  expect(mocks.all.mock.lastCall?.slice(1, 3)).toEqual([1, 6]);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Изменить поиск тестов" }));
-  fireEvent.change(screen.getByRole("searchbox", { name: "Поиск тестов" }), { target: { value: "Ист" } });
-  fireEvent.click(screen.getByRole("button", { name: "История Направление" }));
-  fireEvent.click(screen.getByRole("button", { name: "Закрыть" }));
-  expect(mocks.all.mock.lastCall?.[0]).toBe("Право");
+  fireEvent.click(screen.getByRole("button", { name: "Поиск по названию" }));
+  const input=screen.getByRole("searchbox",{name:"Название теста"});
+  expect(document.activeElement).toBe(input);
+  expect(screen.queryByRole("combobox")).toBeNull();
+  mocks.all.mockResolvedValueOnce(response(1,6,[{id:"found",title:"История", status:"completed"}]));
+  fireEvent.change(input,{target:{value:"История"}});
+  await screen.findByText("История");
+  await waitFor(()=>expect(mocks.all.mock.lastCall?.[3].search).toBe("История"));
+  expect(mocks.all.mock.lastCall?.[3].status).toBeUndefined();
+  fireEvent.keyDown(input,{key:"Escape"});
+  await screen.findByText("Тест 1");
+  expect(screen.queryByText("История")).toBeNull();
+  expect(screen.queryByRole("searchbox")).toBeNull();
 });
 
 it("ignores an old page response arriving after applying another search filter", async () => {
@@ -105,20 +97,17 @@ it("ignores an old page response arriving after applying another search filter",
   mocks.all.mockImplementationOnce(() => new Promise(done => { resolve = done; }));
   next();
   mocks.all.mockResolvedValueOnce(response(1, 6, [{ id: "new", title: "Другой результат", status: "completed" }]));
-  fireEvent.click(screen.getByRole("button", { name: "Изменить поиск тестов" }));
-  const dialog = within(screen.getByRole("dialog"));
-  fireEvent.click(dialog.getByRole("button", { name: /^Статус/ }));
-  fireEvent.click(dialog.getByRole("button", { name: /Сданные/ }));
-  fireEvent.click(dialog.getByRole("button", { name: "Найти тесты" }));
+  fireEvent.click(screen.getByRole("button", { name: "Поиск по названию" }));
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:"Другой"}});
   await screen.findByText("Другой результат");
   await act(async () => resolve(response(2, 6)));
   expect(screen.queryByText("Тест 12")).toBeNull();
   expect(screen.getByText("Другой результат")).toBeTruthy();
 });
 
-it("shows a static accessible status icon without a popup control", async () => {
+it("shows a visible accessible status without a popup control", async () => {
   render(<StudentTestsSection/>); await screen.findByText("Тест 1");
-  expect(screen.getAllByRole("img", { name: "Статус: Доступен" })).toHaveLength(6);
+  expect(screen.getAllByText("Доступен")).toHaveLength(6);
   expect(screen.queryByRole("button", { name: /Подробнее о статусе/ })).toBeNull();
 });
 
@@ -127,7 +116,7 @@ it("keeps the overview feed in memory when returning from the all-tests tab", as
   next(); await screen.findByText("Тест 12");
   fireEvent.click(screen.getByRole("button", { name: "Все тесты" }));
   await waitFor(() => expect(mocks.all).toHaveBeenCalled());
-  fireEvent.click(screen.getByRole("button", { name: "К доступным тестам" }));
+  fireEvent.click(screen.getByRole("button", { name: "Доступные" }));
   await screen.findByText("Тест 12");
   expect(screen.getByText("Тест 1")).toBeTruthy();
   expect(mocks.catalog).toHaveBeenCalledTimes(2);
@@ -160,12 +149,14 @@ it("refreshes the overview and all-tests feeds with the same filters after a top
 });
 
 
-it("opens the desktop available list first, with separate all-test filters and no permanent detail pane",async()=>{
+it("opens the desktop available list first, with title search and no permanent detail pane",async()=>{
  mocks.desktop=true;mocks.mobile=false;render(<StudentTestsSection/>);await screen.findByText("Тест 1");
  expect(mocks.catalog.mock.calls[0].slice(0,2)).toEqual([1,12]);expect(mocks.all).not.toHaveBeenCalled();
  expect(screen.getByRole("button",{name:"Доступные"}).getAttribute("aria-current")).toBe("page");expect(screen.queryByRole("searchbox")).toBeNull();
  fireEvent.click(screen.getByRole("button",{name:"Тест 1"}));expect(screen.getByRole("button",{name:"К списку тестов"})).toBeTruthy();expect(screen.queryByRole("dialog")).toBeNull();
  fireEvent.click(screen.getByRole("button",{name:"К списку тестов"}));fireEvent.click(screen.getByRole("button",{name:"Все тесты"}));
- await screen.findByRole("searchbox",{name:"Найти тест"});await waitFor(()=>expect(mocks.all).toHaveBeenCalled());
- fireEvent.change(screen.getByRole("combobox",{name:"Статус теста"}),{target:{value:"completed"}});await waitFor(()=>expect(mocks.all.mock.calls.at(-1)?.[3]).toMatchObject({status:"completed"}));
+ await waitFor(()=>expect(mocks.all).toHaveBeenCalled());
+ fireEvent.click(screen.getByRole("button",{name:"Поиск по названию"}));
+ fireEvent.change(screen.getByRole("searchbox"),{target:{value:"Тест 3"}});
+ await waitFor(()=>expect(mocks.all.mock.calls.at(-1)?.[3].search).toBe("Тест 3"));
 });

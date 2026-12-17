@@ -1,0 +1,279 @@
+.start {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: max(24px, env(safe-area-inset-top)) 24px
+    max(24px, env(safe-area-inset-bottom));
+}
+.start > div {
+  width: min(100%, 390px);
+  margin: auto;
+}
+.start h2 {
+  margin: 12px 0 18px;
+  font-size: 25px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.start p {
+  margin: 0 0 12px;
+  color: var(--ds-text-secondary);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.start .duration {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
+  color: var(--ds-text);
+}
+.start button {
+  margin-top: 16px;
+}
+.start button:last-child {
+  color: #29190f;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 856px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  padding: 6px 18px 14px;
+  scroll-padding-block: 12px;
+}
+.scroll[data-more] {
+  mask-image: linear-gradient(black calc(100% - 18px), transparent);
+}
+.body[data-writing="false"] .prompt {
+  padding: 6px 0 12px;
+  margin: -6px 0 -12px;
+  background: var(--ds-bg);
+}
+.body[data-writing="false"] .scroll[data-pin] .prompt {
+  position: sticky;
+  top: -6px;
+  z-index: 1;
+}
+.body[data-writing="false"] .scroll[data-pin] .prompt::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 6px;
+  background: linear-gradient(var(--ds-bg), transparent);
+  pointer-events: none;
+}
+.hint > span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.prompt {
+  display: grid;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ds-text-secondary);
+}
+.prompt h2 {
+  margin: 0;
+  outline: 0;
+  font-size: clamp(18px, 2.3vw, 21px);
+  font-weight: 550;
+  line-height: 1.38;
+  white-space: pre-wrap;
+}
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 18px;
+}
+.options:has(> :nth-child(7)) {
+  gap: 6px;
+}
+.options:has(> :nth-child(7)) .option {
+  min-height: 46px;
+  padding-block: 11px;
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 13px 14px;
+  text-align: left;
+  font-size: 16px;
+  line-height: 1.4;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  border: 1px solid var(--ds-border);
+  border-radius: 15px;
+  cursor: pointer;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.marker {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin-top: 2px;
+  border: 1.5px solid var(--ds-text-muted);
+  border-radius: 50%;
+}
+.option[data-multiple="true"] .marker {
+  border-radius: 5px;
+}
+@media (hover: hover) {
+  .option:enabled:hover {
+    border-color: var(--ds-accent);
+  }
+}
+.option[aria-pressed="true"] {
+  border-color: var(--ds-accent);
+  background: color-mix(in srgb, var(--ds-accent) 11%, var(--ds-surface));
+}
+.option[aria-pressed="true"] .marker {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: #281c16;
+}
+.option[data-multiple="false"][aria-pressed="true"] .marker {
+  box-shadow: inset 0 0 0 3px var(--ds-surface);
+}
+.body .option:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+/* Only the prompt shrinks on keyboard open. The editor never lives in a
+   scrolling ancestor that Safari can pan to centre the caret. */
+.body[data-writing="true"] .scroll {
+  flex: 0 1 auto;
+}
+.editor {
+  flex: none;
+  margin: 2px 18px 6px;
+  position: relative;
+}
+.editor textarea {
+  display: block;
+  width: 100%;
+  height: 112px;
+  height: clamp(64px, 100cqh - 278px, 124px);
+  resize: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 46px 12px 14px;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ds-text);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 15px;
+  outline: none;
+}
+.editor textarea:focus {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 2px var(--ds-accent-soft);
+}
+.editor textarea:read-only {
+  padding-right: 14px;
+}
+.editor textarea:disabled {
+  opacity: 1;
+  -webkit-text-fill-color: var(--ds-text);
+}
+.editor button {
+  display: none;
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--ds-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+@media (pointer: coarse), (max-width: 768px) {
+  .editor:focus-within button {
+    display: grid;
+  }
+}
+@container attempt (height < 340px) {
+  .scroll {
+    padding-block: 4px 10px;
+  }
+  .options {
+    margin-top: 12px;
+  }
+
+  .editor textarea {
+    padding-block: 8px;
+    height: clamp(64px, 25cqh, 86px);
+  }
+}
+@container attempt (height < 265px) {
+  .editor textarea {
+    height: 48px;
+  }
+  .editor {
+    margin-block: 0 4px;
+  }
+}
+@container attempt (height < 270px) and (width > 480px) {
+  .body[data-writing="true"] {
+    flex-direction: row;
+    align-items: stretch;
+    padding-block: 5px;
+  }
+  .body[data-writing="true"] .scroll {
+    flex: 1;
+  }
+  .editor {
+    flex: 1;
+    margin: 2px 18px 2px 0;
+  }
+  .editor textarea {
+    height: 100%;
+  }
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 1px 2px 0 0;
+  color: light-dark(#b53a10, #ff946c);
+  background: color-mix(in srgb, var(--ds-accent) 15%, var(--ds-bg));
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.send:active {
+  background: color-mix(in srgb, var(--ds-accent) 28%, var(--ds-bg));
+}

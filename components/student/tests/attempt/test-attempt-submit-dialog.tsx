@@ -5,7 +5,7 @@ import { DismissibleOverlay } from "@/components/ui/dismissible-overlay";
 import { AlertCircle, Send } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
-export type SubmitDialogMode = "confirm" | "error";
+export type SubmitDialogMode = "confirm" | "error" | "exit";
 
 interface TestAttemptSubmitDialogProps {
   mode: SubmitDialogMode;
@@ -33,12 +33,15 @@ export function TestAttemptSubmitDialog({
   const dialogRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    dialogRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
-    return () => previous?.focus({ preventScroll: true });
+    dialogRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+    return () => {
+      if (!(previous instanceof HTMLTextAreaElement)) previous?.focus({ preventScroll: true });
+    };
   }, []);
-  const isConfirm = mode === "confirm";
+  const isExit = mode === "exit";
+  const isConfirm = mode !== "error";
 
-  const title = isConfirm
+  const title = isExit ? "Выйти из теста?" : isConfirm
     ? isPractice
       ? "Завершить тренировку?"
       : timeExpired
@@ -101,8 +104,8 @@ export function TestAttemptSubmitDialog({
               disabled={loading}
               onClick={onConfirm}
             >
-              <Send size={16} />
-              {loading ? "Отправка…" : isPractice ? "Завершить" : "Отправить"}
+              {!isExit && <Send size={16} />}
+              {isExit ? "Выйти" : loading ? "Отправка…" : isPractice ? "Завершить" : "Отправить"}
             </button>
           ) : (
             <button

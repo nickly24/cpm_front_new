@@ -1,18 +1,15 @@
 "use client";
 
 import { foldersEnabled, type Folder } from "@/lib/bff/test-folders";
-import { CatalogFolders, CatalogSearch } from "@/components/test-folders/catalog";
+import { CatalogFolders } from "@/components/test-folders/catalog";
 import { useCabinetChrome } from "@/contexts/cabinet-chrome-context";
 import { usePullToRefresh, PullRefreshIndicator } from "../shared/pull-to-refresh";
 import { BFF_DEV } from "@/lib/config";
 import { TestAttemptScreen } from "@/components/student/tests/attempt/test-attempt-screen";
 import { TestReviewScreen } from "@/components/student/tests/review/test-review-screen";
-import { TestsSearchScreen, type TestsSearchValues } from "./tests-search-screen";
-import { ArrowLeft, Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { TestDetailPanel } from "@/components/student/tests/test-detail-panel";
 import { TestsDesktopList } from "./tests-desktop-list";
-import { DesktopCatalogToolbar } from "../shared/desktop-catalog-toolbar";
-import { TESTS_STATUS_FILTER_OPTIONS } from "./tests-filter-options";
 import { TestsListItem } from "@/components/student/tests/tests-list-item";
 import { TestsFeedEnd } from "./tests-feed-end";
 import { useTestsFeed } from "./use-tests-feed";
@@ -25,15 +22,12 @@ import {
   fetchStudentAvailableTests,
   fetchTestsWithSessions,
   filterTestsBySearch,
-  filterTestsByStatus,
   getTestId,
   getTestTitle,
 } from "@/lib/student/tests-api";
 import type {
   Direction,
-  TestStatusFilter,
 } from "@/lib/student/tests-types";
-import { TESTS_STATUS_LABELS } from "@/lib/student/tests-types";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mergeLocalAttempt } from "@/lib/student/test-attempt-catalog";
@@ -47,6 +41,7 @@ export function StudentTestsSection() {
   const { setImmersive } = useCabinetChrome();
   const returnPosition = useRef<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const [viewMode, setViewMode] = useState<TestsViewMode>("overview");
   const [ready,setReady]=useState(!foldersEnabled);
   useEffect(()=>{
@@ -60,15 +55,13 @@ export function StudentTestsSection() {
   const [directions, setDirections] = useState<Direction[]>([]);
   const [directionName, setDirectionName] = useState("");
   const [folder,setFolder]=useState<Folder>();
-  const [dates,setDates]=useState({startDate:"",endDate:""});
   const [page, setPage] = useState(1);
   const [loadingDirections, setLoadingDirections] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<TestStatusFilter>("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearchQuery(searchTerm), 250);
+    const timer = window.setTimeout(() => setSearchQuery(searchTerm.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [searchTerm]);
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
@@ -149,7 +142,7 @@ export function StudentTestsSection() {
   const folderId=directionId?folder?.id:undefined;
   const loadPage = useCallback(async (requestedPage: number, signal: AbortSignal) => {
     const limit = showFoldersOnly ? 1 : desktop ? 12 : isMobileLayout ? 6 : undefined;
-    const filters = { signal, search: searchQuery, status: statusFilter, ...(explorer ? {dates,folders:true,folderId,directionId} : {}) };
+    const filters = { signal, search: searchQuery, ...(explorer ? {folders:true,folderId,directionId} : {}) };
     const response = viewMode === "overview"
       ? await fetchStudentAvailableTests(requestedPage, limit, filters)
       : await fetchTestsWithSessions(explorer&&!browsing?"Все направления":directionName, requestedPage, limit, filters);
@@ -173,9 +166,9 @@ export function StudentTestsSection() {
     }
     if ((!isMobileLayout||explorer) && response.pagination?.total_pages && requestedPage > response.pagination.total_pages) setPage(response.pagination.total_pages);
     return { ...response, tests: loadedTests, sessions: Array.isArray(response.sessions) ? response.sessions : [] };
-  }, [viewMode, directionName, isMobileLayout, desktop, searchQuery, statusFilter, dates,explorer,browsing,folderId,directionId,showFoldersOnly]);
+  }, [viewMode, directionName, isMobileLayout, desktop, searchQuery, explorer,browsing,folderId,directionId,showFoldersOnly]);
   const { tests, sessions, pagination, navigation, loading: loadingTests, error: testsError, hasNext, loadNext, retry, refreshChecking } = useTestsFeed({
-    queryKey: JSON.stringify([desktop ? "desktop" : "compact", viewMode, viewMode === "catalog" ? directionName : "", searchQuery, statusFilter,dates,folderId]),
+    queryKey: JSON.stringify([desktop ? "desktop" : "compact", viewMode, viewMode === "catalog" ? directionName : "", searchQuery, folderId]),
     mobile: isMobileLayout && !explorer, page, enabled: ready && (viewMode === "overview" || Boolean(directionName)), revision: reloadToken, loadPage,
   });
 
@@ -195,17 +188,15 @@ export function StudentTestsSection() {
 
   const filteredTests = useMemo(() => {
     if (BFF_DEV) return tests;
-    let result = filterTestsByStatus(tests, statusFilter);
-    result = filterTestsBySearch(result, searchTerm);
-    return result;
-  }, [tests, statusFilter, searchTerm]);
+    return filterTestsBySearch(tests, searchTerm);
+  }, [tests, searchTerm]);
 
   const effectiveSelectedTestId = filteredTests.some(test => getTestId(test) === selectedTestId)
     ? selectedTestId : filteredTests[0] ? getTestId(filteredTests[0]) : null;
 
   const resetFilters = useCallback(() => {
-    setFolder(undefined);setDates({startDate:"",endDate:""});
-    setStatusFilter("all"); setSearchTerm(""); setSearchQuery("");
+    setFolder(undefined);setSearchOpen(false);
+    setSearchTerm(""); setSearchQuery("");
     setSelectedTestId(null); setPage(1);
   }, []);
 
@@ -363,6 +354,18 @@ export function StudentTestsSection() {
   }, [desktop]);
 
   const isOverview = viewMode === "overview";
+  function changeSearch(value: string) {
+    setSearchTerm(value);
+    if (!value.trim()) setSearchQuery("");
+    setPage(1);
+    setSelectedTestId(null);
+    if (feedScroll.current) feedScroll.current.scrollTop = 0;
+  }
+  function closeSearch() {
+    changeSearch("");
+    setSearchOpen(false);
+    searchButton.current?.focus({ preventScroll: true });
+  }
   return (
     <>
       {reviewLaunch ? (
@@ -390,31 +393,33 @@ export function StudentTestsSection() {
         />
       ) : null}
 
-      {searchOpen ? <TestsSearchScreen initial={{ query: searchTerm, direction: directionName, status: statusFilter }} directions={directions} titles={[...new Set(tests.map(getTestTitle))]} loading={loadingDirections} onClose={() => setSearchOpen(false)} onApply={(values: TestsSearchValues) => { setSearchTerm(values.query); setSearchQuery(values.query); setDirectionName(values.direction); setStatusFilter(values.status); setPage(1); setSelectedTestId(null); setSearchOpen(false); }}/> : null}
       <div className={styles.page} data-desktop-detail={desktop && desktopDetailOpen ? "true" : undefined} inert={Boolean(attemptLaunch || reviewLaunch)}>
-        {explorer ? !(desktop&&desktopDetailOpen)&&<>
-          <nav className={desktop?styles.desktopTabs:styles.viewTabs} aria-label="Каталог тестов">
-            <button type="button" onClick={backToOverview}>Доступные</button>
-            <button type="button" aria-current="page" onClick={openCatalog}>Все тесты</button>
-          </nav>
-          <CatalogSearch value={searchTerm} status={statusFilter} dates={dates} change={(text,status,next)=>{
-            setSearchTerm(text);setStatusFilter(status);setDates(next);setPage(1);setSelectedTestId(null);
-            if(!text.trim())setSearchQuery("");
-            if(feedScroll.current)feedScroll.current.scrollTop=0;
-          }}/>
-        </> : desktop ? !desktopDetailOpen ? <>
-          <nav className={styles.desktopTabs} aria-label="Каталог тестов"><button type="button" aria-current={isOverview ? "page" : undefined} onClick={backToOverview}>Доступные</button><button type="button" aria-current={!isOverview ? "page" : undefined} onClick={openCatalog}>Все тесты</button></nav>
-          {!isOverview ? <DesktopCatalogToolbar key={searchQuery} search={searchQuery} searchLabel="Найти тест" fields={[
-            {key:"direction",label:"Направление",value:directionName,options:directions.map(item=>({value:item.name,label:item.name}))},
-            {key:"status",label:"Статус теста",value:statusFilter,options:TESTS_STATUS_FILTER_OPTIONS.map(item=>({value:item.value,label:item.label}))}
-          ]} onApply={values=>{setSearchTerm(values.search);setSearchQuery(values.search);setDirectionName(values.direction);setStatusFilter(values.status as typeof statusFilter);setPage(1);setSelectedTestId(null);}} onReset={()=>{resetFilters();setDirectionName(directions[0]?.name??"");}}/> : null}
-        </> : null : isOverview ? <nav className={styles.viewTabs} aria-label="Каталог тестов">
-          <button type="button" aria-current="page" onClick={() => {}}>Доступные</button>
-          <button type="button" onClick={openCatalog}>Все тесты</button>
-        </nav> : <div className={styles.catalogSearchBar}>
-          <button type="button" className={styles.catalogBack} onClick={backToOverview} aria-label="К доступным тестам"><ArrowLeft size={23}/></button>
-          <button type="button" className={styles.catalogSearch} onClick={() => setSearchOpen(true)} aria-label="Изменить поиск тестов"><Search size={19}/><span><strong>{searchTerm || "Все тесты"}</strong><small>{directionName || "Все направления"} · {statusFilter === "all" ? "Все статусы" : TESTS_STATUS_LABELS[statusFilter]}</small></span></button>
-        </div>}
+        {!(desktop && desktopDetailOpen) && (
+          <div className={styles.catalogHeader} data-open={searchOpen}>
+            <nav className={desktop ? styles.desktopTabs : styles.viewTabs} aria-label="Каталог тестов" inert={searchOpen && !desktop || undefined}>
+              <button type="button" aria-current={isOverview ? "page" : undefined} onClick={backToOverview}>Доступные</button>
+              <button type="button" aria-current={!isOverview ? "page" : undefined} onClick={openCatalog}>Все тесты</button>
+            </nav>
+            <button type="button" className={styles.findToggle} ref={searchButton}
+              aria-expanded={searchOpen} aria-label={searchOpen ? "Закрыть поиск" : "Поиск по названию"}
+              onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}>
+              {searchOpen ? <X size={21}/> : <Search size={21}/>}
+            </button>
+            {searchOpen && (
+              <label className={styles.titleSearch}>
+                <Search size={19} aria-hidden="true"/>
+                <input type="search" autoFocus maxLength={100} enterKeyHint="search"
+                  aria-label="Название теста" placeholder="Название теста" value={searchTerm}
+                  onChange={event => changeSearch(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === "Escape") { event.preventDefault(); closeSearch(); }
+                    if (event.key === "Enter") event.currentTarget.blur();
+                  }}/>
+              </label>
+            )}
+          </div>
+        )}
 
         {error || testsError ? <div className={styles.alert} role="alert">{error || testsError}{(explorer||!isMobileLayout) && testsError ? <button type="button" onClick={retry}>Повторить загрузку</button> : null}</div> : null}
         {loadingDirections ? <LoadingState label="Загрузка направлений…" variant="inline" /> : null}
@@ -449,19 +454,19 @@ export function StudentTestsSection() {
             ) : !loadingTests && !loadingDirections && (isOverview || directionName) ? (
               <div className={styles.listEmpty}>
                 <p className={styles.listEmptyTitle}>
-                  {isOverview
+                  {isOverview && !searchQuery.trim()
                     ? "Сейчас нет доступных тестов"
                     : "Тесты не найдены"}
                 </p>
                 <p className={styles.listEmptyText}>
-                  {isOverview
+                  {isOverview && !searchQuery.trim()
                     ? "Когда откроется окно сдачи или останется незавершённая попытка, тест появится здесь."
-                    : "Измените фильтры или выберите другое направление."}
+                    : "Проверьте название или сократите запрос."}
                 </p>
               </div>
             ) : null}
 
-            {showFoldersOnly||browsing&&!filteredTests.length?null:isMobileLayout&&!explorer ? <TestsFeedEnd hasNext={hasNext} loading={loadingTests} error={testsError} paused={Boolean(searchOpen || mobileSheetOpen || attemptLaunch || reviewLaunch)} count={filteredTests.length} onLoad={loadNext} onRetry={retry} /> : (desktop||explorer) && pagination && pagination.total_pages <= 1 ? <p className={styles.desktopCount}>Тестов: {pagination.total_items}</p> : <TestsPagination pagination={pagination} onPageChange={handlePageChange} disabled={loadingTests} />}
+            {showFoldersOnly||browsing&&!filteredTests.length?null:isMobileLayout&&!explorer ? <TestsFeedEnd hasNext={hasNext} loading={loadingTests} error={testsError} paused={Boolean(mobileSheetOpen || attemptLaunch || reviewLaunch)} count={filteredTests.length} onLoad={loadNext} onRetry={retry} /> : (desktop||explorer) && pagination && pagination.total_pages <= 1 ? <p className={styles.desktopCount}>Тестов: {pagination.total_items}</p> : <TestsPagination pagination={pagination} onPageChange={handlePageChange} disabled={loadingTests} />}
 
             </div>
           </section>

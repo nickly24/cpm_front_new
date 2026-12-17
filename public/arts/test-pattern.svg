@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="424" height="146" viewBox="0 0 424 146" fill="none" stroke="white" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <g id="paper">
+   <rect x="-17" y="-21" width="34" height="43" rx="4"/>
+   <path d="M-9-14H8M-10-5l2 2 4-5M0-5h10M0 4h7M0 13h10"/>
+   <circle cx="-8" cy="4" r="2.6"/><circle cx="-8" cy="13" r="2.6"/>
+  </g>
+  <g id="pen">
+   <path d="M-5 13v-29q0-3 3-3h4q3 0 3 3v29L0 22ZM-5-12H5M-5 13l5-2 5 2M0-12v23"/>
+  </g>
+  <g id="timer">
+   <circle cy="3" r="16"/><path d="M-4-19h8M0-19v6M11-9l4-4M13-15l4 4M0-7V3l6 4M-11 3h1M11 3h-1M0 14v-1"/>
+  </g>
+  <g id="choice"><rect x="-12" y="-12" width="24" height="24" rx="6"/><path d="M-6-1l5 6L9-6"/></g>
+  <path id="plus" d="M-4 0h8M0-4v8"/>
+  <g id="bubbles"><circle cx="-14" r="5"/><circle r="5" fill="white"/><circle cx="14" r="5"/></g>
+ </defs>
+ <use href="#paper" transform="translate(33 35) rotate(-14)"/>
+ <use href="#bubbles" transform="translate(98 20) rotate(12)"/>
+ <use href="#timer" transform="translate(154 43) rotate(14)"/>
+ <use href="#pen" transform="translate(214 27) rotate(36)"/>
+ <use href="#choice" transform="translate(277 47) rotate(-12)"/>
+ <use href="#paper" transform="translate(341 32) rotate(14)"/>
+ <use href="#plus" x="395" y="24"/>
+ <use href="#pen" transform="translate(38 103) rotate(42)"/>
+ <use href="#choice" transform="translate(93 76) rotate(14)"/>
+ <use href="#bubbles" transform="translate(146 110) rotate(-12)"/>
+ <use href="#paper" transform="translate(209 99) rotate(9)"/>
+ <use href="#timer" transform="translate(290 112) rotate(-17)"/>
+ <use href="#pen" transform="translate(347 99) rotate(47)"/>
+ <use href="#choice" transform="translate(397 77) rotate(-11)"/>
+ <use href="#plus" x="80" y="122"/><use href="#plus" x="246" y="68"/><use href="#plus" x="391" y="123"/>
+ <use href="#plus" x="62" y="69"/><use href="#plus" x="182" y="19"/>
+ <path d="M114 57l6-5 6 5M243 123l5 5 10-11M301 76l6 6 9-10M111 132h16M121 127l6 5-6 5"/>
+ <circle cx="252" cy="15" r="3"/><circle cx="9" cy="75" r="3"/><circle cx="177" cy="78" r="3"/><circle cx="320" cy="129" r="3"/>
+</svg>
